@@ -1,0 +1,61 @@
+---
+- name: "Validate required S3 role inputs"
+  ansible.builtin.assert:
+    that:
+      - "s3_env is match('^[A-Za-z0-9]+$')"
+      - "s3_app is match('^[A-Za-z0-9]+$')"
+      - "s3_env | length >= 3"
+      - "s3_app | length >= 3"
+    fail_msg: "s3_env and s3_app must only contain regular ascii characters and be at least 3 chars long."
+
+- name: "Validate required account id"
+  ansible.builtin.assert:
+    that:
+      - "s3_account_id | length > 12"
+    fail_msg: "s3_account_id too short."
+
+- name: "Validate required admin keys"
+  ansible.builtin.assert:
+    that:
+      - "s3_admin_access_key | trim | length > 16"
+      - "s3_admin_secret_key | trim | length > 16"
+    fail_msg: "admin keys empty or too short."
+
+- name: "Validate bucket declarations"
+  ansible.builtin.assert:
+    that:
+      - "(s3_env ~ '-' ~ item.name) is match('^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$')"
+    fail_msg: "Each s3_buckets entry must have a valid final bucket name."
+  loop: "{{ s3_buckets }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: "Reject duplicate bucket names"
+  ansible.builtin.assert:
+    that:
+      - "(s3_buckets | map(attribute='name') | list | unique | length) == (s3_buckets | length)"
+    fail_msg: "s3_buckets contains duplicate names."
+
+- name: "Validate bucket users"
+  ansible.builtin.assert:
+    that:
+      - "item.user is match('^[A-Za-z0-9+=,.@_-]+$')"
+      - "(s3_env ~ '-' ~ item.user) | length <= 64"
+      - "item.extra_keys | length == 0"
+      - "item.read is boolean"
+      - "item.write is boolean"
+    fail_msg: >-
+      Bucket {{ item.bucket }}, user {{ item.user }}: user names may only contain
+      A-Z a-z 0-9 + = , . @ _ - (max 64 chars incl. env prefix), and the value must be
+      a mapping with only boolean 'read' and/or 'write' keys (unknown keys: {{ item.extra_keys }}).
+  loop: >-
+    {%- set ns = namespace(items=[]) -%}
+    {%- for b in s3_buckets -%}
+    {%- for u, v in (b.users | default({})).items() -%}
+    {%- set v = v if v is mapping else {} -%}
+    {%- set ns.items = ns.items + [{'bucket': b.name, 'user': u, 'read': v.get('read', true), 'write': v.get('write', false), 'extra_keys': v.keys() | list | difference(['read', 'write'])}] -%}
+    {%- endfor -%}
+    {%- endfor -%}
+    {{ ns.items }}
+  loop_control:
+    label: "{{ item.bucket }}/{{ item.user }}"
