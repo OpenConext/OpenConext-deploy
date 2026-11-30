@@ -122,3 +122,19 @@
   ansible.builtin.service:
     name: "rsyslog"
     enabled: true
+
+###
+# fix for nasty bug here; /dev/log is suppoed to be a symlink owned by journald, but
+# the old rsyslog config would remove /dev/log unconditionally onstop (!), so apps sending
+# stuff there would fail or logs would be silently discarded.
+# So make sure the link exisst after rsyslog is restarted
+
+- name: "Flush handlers so a pending rsyslog restart has happened"
+  ansible.builtin.meta: "flush_handlers"
+
+- name: "Make sure /dev/log exists"
+  ansible.builtin.file:
+    path: "/dev/log"
+    state: "link"
+    src: "/run/systemd/journal/dev-log"
+    setype: "_default"
