@@ -132,9 +132,27 @@
 - name: "Flush handlers so a pending rsyslog restart has happened"
   ansible.builtin.meta: "flush_handlers"
 
-- name: "Make sure /dev/log exists"
+- name: "Make sure /dev/log exists (modern OSses)"
   ansible.builtin.file:
     path: "/dev/log"
     state: "link"
     src: "/run/systemd/journal/dev-log"
     setype: "_default"
+  when: "not (ansible_facts['os_family'] == 'RedHat' and ansible_facts['distribution_major_version'] == '7')"
+
+- name: "Fix /dev/log for CentOS7"
+  when: "ansible_facts['os_family'] == 'RedHat' and ansible_facts['distribution_major_version'] == '7'"
+  block:
+    - name: "Check /dev/log (EL7)"
+      ansible.builtin.stat:
+        path: "/dev/log"
+      register: "rsyslog_centos7_devlog"
+
+    - name: "Recreate /dev/log by restarting journald (EL7)"
+      ansible.builtin.systemd_service:
+        name: "{{ item }}"
+        state: "restarted"
+      loop:
+        - "systemd-journald.socket"
+        - "systemd-journald.service"
+      when: "not rsyslog_centos7_devlog.stat.exists"
