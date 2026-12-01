@@ -97,7 +97,7 @@ continue_after_login_url: https://login.{{ myconext_base_domain }}/saml/guest-id
 login_gui_redirect_url: https://login.{{ myconext_base_domain }}
 account_id: login.{{ myconext_base_domain }}
 account_origin: https://login.{{ myconext_base_domain }}
-my_gui_redirect_url: https://mijn-nieuw.{{ myconext_base_domain }}
+my_gui_redirect_url: https://mijn.{{ myconext_base_domain }}
 servicedesk_redirect_url: https://servicedesk.{{ myconext_base_domain }}
 # sp_entity_id represents the SP's that are allowed to connect -- It is a comma separated list
 sp_entity_id: {{ myconext.sp_entity_id }}
@@ -310,7 +310,7 @@ verify:
   secret: {{ myconext_verify_secret }}
   base_uri: {{ myconext.verify_base_uri }}
   sp_verify_redirect_url: https://mijn.{{ myconext_base_domain }}/myconext/api/sp/verify/redirect
-  my_gui_sp_verify_redirect_url: https://mijn-nieuw.{{ myconext_base_domain }}/myconext/api/sp/verify/redirect
+  my_gui_sp_verify_redirect_url: https://mijn.{{ myconext_base_domain }}/myconext/api/sp/verify/redirect
   idp_verify_redirect_url: https://login.{{ myconext_base_domain }}/myconext/api/idp/verify/redirect
   mobile_verify_redirect_url: https://mijn.{{ myconext_base_domain }}/myconext/api/mobile/verify/redirect
   issuers_path: "classpath:idin/issuers.json"
