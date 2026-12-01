@@ -160,38 +160,38 @@
   register: eduIDservercontainer
 
 
-- name: Create the eduID client container
-  community.docker.docker_container:
-    name: myconextgui
-    image: ghcr.io/openconext/openconext-myconext/myconext-gui:{{ myconext_version }}
-    pull: true
-    restart_policy: "always"
-    state: started
-    networks:
-      - name: "loadbalancer"
-    labels:
-      traefik.http.routers.myconextgui.rule: "Host(`mijn.{{ myconext_base_domain }}`)"
-      traefik.http.routers.myconextgui.tls: "true"
-      traefik.enable: "true"
-    healthcheck:
-      test: ["CMD", "curl", "--fail" , "http://localhost"  ]
-      interval: 10s
-      timeout: 10s
-      retries: 3
-      start_period: 10s
-    mounts:
-      - source: /etc/localtime
-        target: /etc/localtime
-        type: bind
-      - source: /opt/openconext/myconext/wellknown
-        target: /var/www/.well-known
-        type: bind
-    env:
-      HTTPD_CSP: "{{ httpd_csp.strict_with_static_img_and_data_fonts }}"
-      HTTPD_SERVERNAME: "mijn.{{ myconext_base_domain }}"
-      OPENCONEXT_INSTANCENAME: "{{ instance_name }}"
-      OPENCONEXT_ENGINE_LOGOUT_URL: "https://engine.{{ base_domain }}/logout"
-      OPENCONEXT_HELP_EMAIL: "{{ support_email }}"
+#- name: Create the eduID client container
+#  community.docker.docker_container:
+#    name: myconextgui
+#    image: ghcr.io/openconext/openconext-myconext/myconext-gui:{{ myconext_version }}
+#    pull: true
+#    restart_policy: "always"
+#    state: started
+#    networks:
+#      - name: "loadbalancer"
+#    labels:
+#      traefik.http.routers.myconextgui.rule: "Host(`mijn.{{ myconext_base_domain }}`)"
+#      traefik.http.routers.myconextgui.tls: "true"
+#      traefik.enable: "true"
+#    healthcheck:
+#      test: ["CMD", "curl", "--fail" , "http://localhost"  ]
+#      interval: 10s
+#      timeout: 10s
+#      retries: 3
+#      start_period: 10s
+#    mounts:
+#      - source: /etc/localtime
+#        target: /etc/localtime
+#        type: bind
+#      - source: /opt/openconext/myconext/wellknown
+#        target: /var/www/.well-known
+#        type: bind
+#    env:
+#      HTTPD_CSP: "{{ httpd_csp.strict_with_static_img_and_data_fonts }}"
+#      HTTPD_SERVERNAME: "mijn.{{ myconext_base_domain }}"
+#      OPENCONEXT_INSTANCENAME: "{{ instance_name }}"
+#      OPENCONEXT_ENGINE_LOGOUT_URL: "https://engine.{{ base_domain }}/logout"
+#      OPENCONEXT_HELP_EMAIL: "{{ support_email }}"
 
 - name: Create the new UX eduID mijn container
   community.docker.docker_container:
@@ -203,7 +203,7 @@
     networks:
       - name: "loadbalancer"
     labels:
-      traefik.http.routers.eduID-mygui.rule: "Host(`mijn-nieuw.{{ myconext_base_domain }}`)"
+      traefik.http.routers.eduID-mygui.rule: "Host(`mijn.{{ myconext_base_domain }}`)"
       traefik.http.routers.eduID-mygui.tls: "true"
       traefik.enable: "true"
     healthcheck:
@@ -221,40 +221,40 @@
         type: bind
     env:
       HTTPD_CSP: "{{ httpd_csp.lenient_with_static_img }}"
-      HTTPD_SERVERNAME: "mijn-nieuw.{{ myconext_base_domain }}"
+      HTTPD_SERVERNAME: "mijn.{{ myconext_base_domain }}"
       OPENCONEXT_INSTANCENAME: "{{ instance_name }}"
       OPENCONEXT_ENGINE_LOGOUT_URL: "https://engine.{{ base_domain }}/logout"
       OPENCONEXT_HELP_EMAIL: "{{ support_email }}"
 
-- name: Create the eduID account gui
-  community.docker.docker_container:
-    name: accountgui
-    image: ghcr.io/openconext/openconext-myconext/account-gui:{{ myconext_version }}
-    pull: true
-    restart_policy: "always"
-    state: started
-    networks:
-      - name: "loadbalancer"
-    labels:
-      traefik.http.routers.accountgui.rule: "Host(`login.{{ myconext_base_domain }}`)"
-      traefik.http.routers.accountgui.tls: "true"
-      traefik.enable: "true"
-    healthcheck:
-      test: ["CMD", "curl", "--fail" , "http://localhost"]
-      interval: 10s
-      timeout: 10s
-      retries: 3
-      start_period: 10s
-    mounts:
-      - source: /etc/localtime
-        target: /etc/localtime
-        type: bind
-      - source: /opt/openconext/myconext/wellknown
-        target: /var/www/.well-known
-        type: bind
-    env:
-      HTTPD_CSP: "{{ httpd_csp.lenient_with_static_img_for_idp_frcapi }}"
-      HTTPD_SERVERNAME: "login.{{ myconext_base_domain }}"
+#- name: Create the eduID account gui
+#  community.docker.docker_container:
+#    name: accountgui
+#    image: ghcr.io/openconext/openconext-myconext/account-gui:{{ myconext_version }}
+#    pull: true
+#    restart_policy: "always"
+#    state: started
+#    networks:
+#      - name: "loadbalancer"
+#    labels:
+#      traefik.http.routers.accountgui.rule: "Host(`login.{{ myconext_base_domain }}`)"
+#      traefik.http.routers.accountgui.tls: "true"
+#      traefik.enable: "true"
+#    healthcheck:
+#      test: ["CMD", "curl", "--fail" , "http://localhost"]
+#      interval: 10s
+#      timeout: 10s
+#      retries: 3
+#      start_period: 10s
+#    mounts:
+#      - source: /etc/localtime
+#        target: /etc/localtime
+#        type: bind
+#      - source: /opt/openconext/myconext/wellknown
+#        target: /var/www/.well-known
+#        type: bind
+#    env:
+#      HTTPD_CSP: "{{ httpd_csp.lenient_with_static_img_for_idp_frcapi }}"
+#      HTTPD_SERVERNAME: "login.{{ myconext_base_domain }}"
 
 - name: Create the new UX eduID login gui
   community.docker.docker_container:
@@ -266,7 +266,7 @@
     networks:
       - name: "loadbalancer"
     labels:
-      traefik.http.routers.eduID-logingui.rule: "Host(`login-nieuw.{{ myconext_base_domain }}`)"
+      traefik.http.routers.eduID-logingui.rule: "Host(`login.{{ myconext_base_domain }}`)"
       traefik.http.routers.eduID-logingui.tls: "true"
       traefik.enable: "true"
     healthcheck:
@@ -284,7 +284,7 @@
         type: bind
     env:
       HTTPD_CSP: "{{ httpd_csp.lenient_with_static_img_for_idp_frcapi }}"
-      HTTPD_SERVERNAME: "login-new.{{ myconext_base_domain }}"
+      HTTPD_SERVERNAME: "login.{{ myconext_base_domain }}"
 
 # TODO: remove this task after the migration from servicedeskgui to eduID-servicedeskgui
 - name: Remove old servicedeskgui container

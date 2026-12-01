@@ -37,10 +37,8 @@ email:
   from_new_device: "{{ myconext.email.from_new_device }}"
   error: {{ error_email }}
   support: "{{ myconext.email.support }}"
-  error_mail: {{ error_email }}
   magic-link-url: https://login.{{ myconext_base_domain }}/saml/guest-idp/magic
-  my-surfconext-url: https://mijn.{{ myconext_base_domain }}
-  my-gui-url: https://mijn-nieuw.{{ myconext_base_domain }}
+  my-gui-url: https://mijn.{{ myconext_base_domain }}
   idp-surfconext-url: https://login.{{ myconext_base_domain }}
   mail-templates-directory: classpath:mail_templates
 
@@ -93,22 +91,19 @@ invite:
 mongodb_db: {{ myconext.mongo_database }}
 base_domain: {{ myconext_base_domain }}
 saml_metadata_base_path: https://login.{{ myconext_base_domain }}
-myconext_base_path: https://mijn.{{ myconext_base_domain }}
-my_gui_base_path: https://mijn-nieuw.{{ myconext_base_domain }}
+my_gui_base_path: https://mijn.{{ myconext_base_domain }}
 servicedesk_base_path: https://servicedesk.{{ myconext_base_domain }}
 continue_after_login_url: https://login.{{ myconext_base_domain }}/saml/guest-idp/continue
-account_redirect_url: https://login.{{ myconext_base_domain }}
-login_gui_redirect_url: https://login-nieuw.{{ myconext_base_domain }}
+login_gui_redirect_url: https://login.{{ myconext_base_domain }}
 account_id: login.{{ myconext_base_domain }}
 account_origin: https://login.{{ myconext_base_domain }}
-myconext_entityid: https://mijn.{{ myconext_base_domain }}
-myconext_redirect_url: https://mijn.{{ myconext_base_domain }}
 my_gui_redirect_url: https://mijn-nieuw.{{ myconext_base_domain }}
 servicedesk_redirect_url: https://servicedesk.{{ myconext_base_domain }}
 # sp_entity_id represents the SP's that are allowed to connect -- It is a comma separated list
 sp_entity_id: {{ myconext.sp_entity_id }}
 account_metadata_url: {{ myconext.sp_entity_metadata_url }}
 proxy_idp_entity_id: https://engine.{{ base_domain }}/authentication/idp/metadata
+myconext_entityid: https://mijn.{{ myconext_base_domain }}
 myconext_service_name: "Mijn eduID"
 mobile_app_redirect: eduid:///client/mobile
 # For this RP we nudge the user to use the magic link
@@ -126,14 +121,14 @@ create-from-institution:
 # The host headers to identify the service the user is logged in
 host_headers:
   service_desk: servicedesk.{{ myconext_base_domain }}
-  mijn_ediuid: mijn.{{ myconext_base_domain }}
-  my_gui: mijn-nieuw.{{ myconext_base_domain }}
+  my_gui: mijn.{{ myconext_base_domain }}
   #Only for testing purposes
   active: ignore.test.eduid.nl
 
 feature:
   webauthn: {{ myconext.feature_webauthn }}
   warning_educational_email_domain: {{ myconext.feature_warning_educational_email_domain }}
+  # Show / hide the connections page in the mijn GUI
   connections: {{ myconext.feature_show_connections }}
   # Do we deny emails that are known Disposable Email Providers
   deny_disposable_email_providers: {{ myconext.feature_deny_disposable_email_providers }}
@@ -204,6 +199,11 @@ nudge_eduid_app_pause_days: {{ myconext.nudge_eduid_app_pause_days }}
 remember_me_question_asked_days: {{ myconext.remember_me_question_asked_days }}
 email_guessing_sleep_millis: 500
 email_spam_threshold_seconds: 15
+# Minimum interval between resend-code mails per authentication-request id / user and per target user. Must not
+# exceed email_spam_threshold_seconds, the delay the GUIs enforce before offering a resend. 0 disables the limiter.
+resend_rate_limit_seconds: ${email_spam_threshold_seconds}
+# Maximum number of resend-code mails per source IP within the interval (lenient, as IPs can be shared)
+resend_rate_limit_ip_max: 10
 
 sms:
   url: "{{ myconext.sms_api_url }}"
@@ -255,12 +255,9 @@ oidc:
   client-id: {{ myconext.rp_client_id }}
   secret: {{ myconext_client_secret }}
   idp-flow-redirect-url: https://login.{{ myconext_base_domain }}/myconext/api/idp/oidc/redirect
-  sp-flow-redirect-url: https://mijn.{{ myconext_base_domain }}/myconext/api/sp/oidc/redirect
   mobile-flow-redirect-url: https://login.{{ myconext_base_domain }}/myconext/api/mobile/oidc/redirect
-
-  sp-create-from-institution-redirect-url: https://mijn.{{ myconext_base_domain }}/myconext/api/sp/create-from-institution/oidc-redirect
-  my-gui-sp-flow-redirect-url: https://mijn-nieuw.{{ myconext_base_domain }}/myconext/api/sp/oidc/redirect
-  my-gui-sp-create-from-institution-redirect-url: https://mijn-nieuw.{{ myconext_base_domain }}/myconext/api/sp/create-from-institution/oidc-redirect
+  my-gui-sp-flow-redirect-url: https://mijn.{{ myconext_base_domain }}/myconext/api/sp/oidc/redirect
+  my-gui-sp-create-from-institution-redirect-url: https://mijn.{{ myconext_base_domain }}/myconext/api/sp/create-from-institution/oidc-redirect
   base-url: https://connect.{{ base_domain }}
 
 
