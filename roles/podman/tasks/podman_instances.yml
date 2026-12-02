@@ -1,7 +1,42 @@
 ---
+- name: Add container group
+  ansible.builtin.group:
+    name: "{{ item.container_group }}"
+    gid: "{{ item.container_gid }}"
+
+- name: Add traefik user
+  ansible.builtin.user:
+    name: "{{ item.container_user }}"
+    uid: "{{ item.container_uid }}"
+    group: "{{ item.container_group }}"
+    create_home: true
+    home: "{{ item.container_homedir }}"
+
+- name: Enable lingering to for traefik user
+  # This fixes Failed to connect to bus: No such file or directory
+  ansible.builtin.command:
+    argv:
+      - /usr/bin/loginctl
+      - enable-linger
+      - "{{ item.container_user }}"
+    creates: "/var/lib/systemd/linger/{{ item.container_user }}"
+
+- name: Fix failed to connect to bus in ssh sessions
+  ansible.builtin.blockinfile:
+    path: "{{ item.container_homedir }}/.bashrc"
+    block: |
+      export XDG_RUNTIME_DIR=/run/user/$(id -u)
+      export DBUS_SESSION_BUS_ADDRESS=unix:path=$XDG_RUNTIME_DIR/bus
+
 - name: Create containers and network
   become_user: "{{ item.container_user }}"
+  become: true
   block:
+
+  - name: Create the podman network
+    containers.podman.podman_network:
+      state: quadlet
+      name: "{{ item.container_networks }}"
 
   - name: Deploy the container quadlet
     containers.podman.podman_container:
@@ -14,7 +49,7 @@
         #traefik.http.routers.example.tls: "true"
         traefik.enable: "true"
       network:
-        - "loadbalancer.network"
+        - "{{ item.container_networks }}.network" # add option mutiple networks
         #- "mariadb.network"
       quadlet_options:
         - |
@@ -44,3 +79,4 @@
 
 # niet alle images komen van docker variabele url
 # vhost variabel niet piet.example.com
+# maak multiple networks aan indien nodig

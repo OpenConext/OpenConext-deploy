@@ -19,15 +19,26 @@ podman_traefik_instances:
     traefik_container: traefik
     traefik_homedir: "/home/traefik"
 
+# podman_instances:
+#   - container_user: traefik
+#     container_group: traefik
+#     container_uid: 2000
+#     container_gid: 2000
+#     container_networks: loadbalancer
+#     container_name: example
+#     container_image: nginx
+#     container_version: latest
+
 podman_instances:
-  - container_user: traefik
-    container_group: traefik
-    container_uid: 2000
-    container_gid: 2000
-    container_networks: loadbalancer
+  - container_user: nginx
+    container_group: nginx
+    container_uid: 2001
+    container_gid: 2001
+    container_networks: nginx
     container_name: example
     container_image: nginx
     container_version: latest
+    container_homedir: /home/nginx
 
 # dubbele code (user id etc)
 # naamgeving container toevoegen aan traefik array

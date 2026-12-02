@@ -7,7 +7,7 @@
     state: restarted
     daemon_reload: true
     scope: user
-  become_user: traefik # make dynamic
+  become_user: nginx # make dynamic
   become: true
   # environment:
   #  XDG_RUNTIME_DIR: "/run/user/2000" # make uid dynanic
