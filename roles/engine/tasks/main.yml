@@ -134,10 +134,10 @@
       APACHE_UID: "#{{ engine_uid.uid }}"
       APACHE_GUID: "#{{ engine_guid.gid }}"
       TZ: "{{ timezone }}"
-      PHP_MEMORY_LIMIT: "{{ engine_php_memory }}"
+      PHP_MEMORY_LIMIT: "{{ engine_php_memory | string }}"
       APP_ENV: "prod"
       APP_SECRET: "{{ engine_parameters_secret }}"
-      APP_DEBUG: "0"  # TODO fix
+      APP_DEBUG: "{{ (1 if engine_debug else 0) | string }}"
     etc_hosts:
       host.docker.internal: "host-gateway"
     mounts:
