@@ -1,2 +1,3 @@
 ---
 s3_secrets_file: "/opt/openconext/s3.secrets"
+s3_region: "default"

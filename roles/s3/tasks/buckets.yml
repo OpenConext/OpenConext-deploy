@@ -1,0 +1,119 @@
+---
+# input is a bucket like this:
+# bucket:
+#   name: "random-bucket"
+#     public: true
+#     users:
+#       openconext:
+#         write: true
+#         read: true
+
+
+- debug: var=bucket_name
+- debug: var=bucket_users
+
+- name: Validate inputs
+  ansible.builtin.validate_argument_spec:
+    argument_spec:
+      bucket_name:
+        type: "str"
+        required: true
+      bucket_public:
+        type: "bool"
+        required: false
+        default: false
+      bucket_users:
+        type: "dict"
+        required: true
+
+- name: Validate bucket_users entries
+  ansible.builtin.validate_argument_spec:
+    argument_spec:
+      read:  { type: bool, required: false, default: true }
+      write: { type: bool, required: false, default: false }
+    provided_arguments: "{{ item.value }}"
+  loop: "{{ bucket_users | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+
+# add the users in a loop
+- name: "Create bucket users"
+  amazon.aws.iam_user:
+    name: "{{ s3_env }}-{{ username }}"
+    path: "/{{ s3_env }}/"
+    state: "present"
+  vars:
+    username: "{{  item.key }}"
+  loop: "{{ bucket_users | dict2items }}"
+  register: "s3_users_result"
+  delegate_to: "localhost"
+  run_once: true
+  become: false
+
+- debug:
+    var: "s3_users_result"
+
+- name: set new users
+  ansible.builtin.set_fact:
+    s3_users_out: "{{ s3_users_result}}"
+
+
+
+
+
+#    users:
+#      openconext:
+#        write: true
+
+#     users:
+#       "openconext":
+#         name: "test2-openconext":
+#         read: true
+#         write: true
+#         secret: "SECRET_EVIL_SECRET"
+
+
+# build the policy
+
+# create the bucket
+- name: "Create bucket"
+  amazon.aws.s3_bucket:
+    name: "{{ s3_env }}-{{ bucket_name }}"
+    state: "present"
+    ceph: true
+    policy: "{{ _s3_policy if s3_bucket_perms | length > 0 else 'null' }}"
+  vars:
+    _s3_principal:
+      AWS: "arn:aws:iam::{{ s3_account_id }}:user/{{ s3_env }}/{{ s3_bucket_full_name }}"
+    _s3_bucket_arn: "arn:aws:s3:::{{ s3_bucket_full_name }}"
+    _s3_statements:
+      list:
+        Sid: "AppList"
+        Effect: "Allow"
+        Principal: "{{ _s3_principal }}"
+        Action: ["s3:ListBucket"]
+        Resource: "{{ _s3_bucket_arn }}"
+      read:
+        Sid: "AppRead"
+        Effect: "Allow"
+        Principal: "{{ _s3_principal }}"
+        Action: ["s3:GetObject"]
+        Resource: "{{ _s3_bucket_arn }}/*"
+      write:
+        Sid: "AppWrite"
+        Effect: "Allow"
+        Principal: "{{ _s3_principal }}"
+        Action: ["s3:PutObject", "s3:AbortMultipartUpload", "s3:DeleteObject"]
+        Resource: "{{ _s3_bucket_arn }}/*"
+    _s3_policy:
+      Version: "2012-10-17"
+      Statement:
+        - "{{ ( _s3_statements.list if bucker ) | list }}"
+  delegate_to: "localhost"
+  register: "s3_bucket_result"
+  run_once: true
+  become: false
+
+
+- debug:
+    var: "s3_bucket_result"

@@ -26,32 +26,6 @@ argument_specs:
           - "Allowed characters: A-Z a-z 0-9 + = , . @ _ -"
         type: "str"
         required: true
-      s3_app:
-        description:
-          - "Application name, used in the generated IAM user names."
-          - "Allowed characters: A-Z a-z 0-9 + = , . @ _ -"
-        type: "str"
-        required: true
       s3_buckets:
         description: "List of buckets to create; the final bucket name is <s3_env>-<name>."
-        type: "list"
-        elements: "dict"
-        required: true
-        options:
-          name:
-            description: "Bucket name without the environment prefix."
-            type: "str"
-            required: true
-          public:
-            description: "Allow anonymous read access to the bucket."
-            type: "bool"
-            default: false
-            required: false
-          users:
-            description:
-              - "Users that get access to the bucket, as a mapping of user name to permissions."
-              - "Each value is a dict with optional boolean keys read (default true) and write (default false)."
-              - "Example: users: {openconext: {write: true}}"
-            type: "dict"
-            required: false
-            default: {}
+        type: "dict"

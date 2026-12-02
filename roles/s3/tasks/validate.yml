@@ -3,10 +3,8 @@
   ansible.builtin.assert:
     that:
       - "s3_env is match('^[A-Za-z0-9]+$')"
-      - "s3_app is match('^[A-Za-z0-9]+$')"
       - "s3_env | length >= 3"
-      - "s3_app | length >= 3"
-    fail_msg: "s3_env and s3_app must only contain regular ascii characters and be at least 3 chars long."
+    fail_msg: "s3_env must only contain regular ascii characters and be at least 3 chars long."
 
 - name: "Validate required account id"
   ansible.builtin.assert:
@@ -21,19 +19,28 @@
       - "s3_admin_secret_key | trim | length > 16"
     fail_msg: "admin keys empty or too short."
 
-- name: "Validate bucket declarations"
+- name: "Check all bucket names are prefixed with s3_env"
   ansible.builtin.assert:
-    that:
-      - "(s3_env ~ '-' ~ item.name) is match('^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$')"
-    fail_msg: "Each s3_buckets entry must have a valid final bucket name."
-  loop: "{{ s3_buckets }}"
-  loop_control:
-    label: "{{ item.name }}"
+    that: "bad_names | length == 0"
+    fail_msg: "Bucket names not prefixed with '{{ s3_env }}-': {{ bad_names }}"
+    quiet: true
+  vars:
+    bad_names: "{{ s3_buckets.keys() | reject('match', (s3_env ~ '-') | regex_escape) | list }}"
+
+- name: "Check all user names are prefixed with s3_env"
+  ansible.builtin.assert:
+    that: "bad_names | length == 0"
+    fail_msg: "User names not prefixed with '{{ s3_env }}-': {{ bad_names }}"
+    quiet: true
+  vars:
+    all_users: "{{ s3_buckets.values() | map(attribute='users', default={}) | map('list') | flatten | unique | sort }}"
+    bad_names: "{{ all_users | reject('match', (s3_env ~ '-') | regex_escape) | list }}"
+
 
 - name: "Reject duplicate bucket names"
   ansible.builtin.assert:
     that:
-      - "(s3_buckets | map(attribute='name') | list | unique | length) == (s3_buckets | length)"
+      - "(s3_buckets.values()  | unique | length) == (s3_buckets | length)"
     fail_msg: "s3_buckets contains duplicate names."
 
 - name: "Validate bucket users"

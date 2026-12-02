@@ -3,22 +3,21 @@
 # get input like this:
 #
 # s3_buckets:
-#  - name: "test-bucket"
+#  "test2-test-bucket":
 #    public: true
 #    users:
-#      openconext:
+#      "test2-openconext":
 #        write: true
-#  - name: "access-dashboard-images"
+#  "test2-access-dashboard-images":
 #    public: true
 #    users:
-#      "access-dashboard":
+#      "test2-access-dashboard":
 #        write: true
-#
+
 # and output like this:
 #
 # s3_created_buckets:
-#   "test-bucket":
-#     name: "test2-test-bucket"
+#   "test2-test-bucket":
 #     public: true
 #     users:
 #       "openconext":
@@ -26,8 +25,7 @@
 #         read: true
 #         write: true
 #         secret: "SECRET_EVIL_SECRET"
-#   "access-dashboard-images":
-#     name: "test2-access-dashboard-images"
+#   "test2-access-dashboard-images":
 #     public: true
 #     users:
 #       "access-dashboard":
@@ -41,27 +39,46 @@
 - name: "Validate S3 role inputs before making API calls"
   ansible.builtin.include_tasks: "validate.yml"
 
+- name: "Collect unique S3 users"
+  ansible.builtin.set_fact:
+    s3_users: "{{ s3_buckets.values() | map(attribute='users') | map('list') | flatten | unique | sort }}"
+
+- name: "Debug users"
+  ansible.builtin.debug:
+    var: "s3_users"
+
 - name: "Manage S3 resources and access keys"
   module_defaults:
     amazon.aws.iam_user:
       endpoint_url: "{{ s3_endpoint_url }}"
       access_key: "{{ s3_admin_access_key }}"
       secret_key: "{{ s3_admin_secret_key }}"
+      region: "{{ s3_region }}"
     amazon.aws.s3_bucket:
       endpoint_url: "{{ s3_endpoint_url }}"
       access_key: "{{ s3_admin_access_key }}"
       secret_key: "{{ s3_admin_secret_key }}"
+      region: "{{ s3_region }}"
     amazon.aws.iam_access_key_info:
       endpoint_url: "{{ s3_endpoint_url }}"
       access_key: "{{ s3_admin_access_key }}"
       secret_key: "{{ s3_admin_secret_key }}"
+      region: "{{ s3_region }}"
     amazon.aws.iam_access_key:
       endpoint_url: "{{ s3_endpoint_url }}"
       access_key: "{{ s3_admin_access_key }}"
       secret_key: "{{ s3_admin_secret_key }}"
+      region: "{{ s3_region }}"
   block:
-    - name: "Manage service users and buckets"
+    - name: "Create users"
       ansible.builtin.include_tasks: "users.yml"
 
-    - name: "Manage service-user access keys"
-      ansible.builtin.include_tasks: "buckets.yml"
+#    - name: "Create buckets"
+#      ansible.builtin.include_tasks: "buckets.yml"
+#      vars:
+#        bucket_name: "{{ item.name }}"
+#        bucket_public: "{{ item.public }}"
+#        bucket_users: "{{ item.users }}"
+#      loop: "{{ s3_buckets }}"
+#      loop_control:
+#        label: "{{ item.name }}"
