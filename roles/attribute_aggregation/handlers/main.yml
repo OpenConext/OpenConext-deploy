@@ -1,3 +1,4 @@
+---
 - name: "Restart attribute-aggregationserver"
   community.docker.docker_container:
     name: aaserver

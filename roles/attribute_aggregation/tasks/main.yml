@@ -130,7 +130,7 @@
       SHIB_REMOTE_METADATA: "{{ shibboleth_metadata_sources.engine }}"
   register: "aa_linkcontainer"
 
-- name: Remove obsolete pdp containers
+- name: Remove obsolete aa containers
   community.docker.docker_container:
     name: "{{ item }}"
     state: "absent"
