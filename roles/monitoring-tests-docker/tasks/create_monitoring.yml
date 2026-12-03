@@ -15,7 +15,7 @@
 
 - name: "Create mujina idp container"
   ansible.builtin.include_role:
-    name: "mujina-idp"
+    name: "mujina_idp"
   vars:
     mujina_idp_container: "mujina-idp-{{ env }}"
     mujina_idp_dir_docker: "/opt/openconext/mujina_idp_{{ env }}"
@@ -24,7 +24,7 @@
 
 - name: "Create mujina sp container"
   ansible.builtin.include_role:
-    name: "mujina-sp"
+    name: "mujina_sp"
   vars:
     mujina_sp_container: "mujina-sp-{{ env }}"
     mujina_sp_dir_docker: "/opt/openconext/mujina_sp_{{ env }}"
