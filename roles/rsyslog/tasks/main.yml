@@ -132,13 +132,14 @@
 - name: "Flush handlers so a pending rsyslog restart has happened"
   ansible.builtin.meta: "flush_handlers"
 
-- name: "Make sure /dev/log exists (modern OSses)"
+- name: "Make sure /dev/log is a link to journald (modern OSses)"
   ansible.builtin.file:
     path: "/dev/log"
     state: "link"
     src: "/run/systemd/journal/dev-log"
     setype: "_default"
   when: "not (ansible_facts['os_family'] == 'RedHat' and ansible_facts['distribution_major_version'] == '7')"
+  ignore_errors: "{{ ansible_check_mode }}"  # task will fail if the new rsyslog config is not present yet
 
 - name: "Fix /dev/log for CentOS7"
   when: "ansible_facts['os_family'] == 'RedHat' and ansible_facts['distribution_major_version'] == '7'"
@@ -156,3 +157,4 @@
         - "systemd-journald.socket"
         - "systemd-journald.service"
       when: "not rsyslog_centos7_devlog.stat.exists"
+      ignore_errors: "{{ ansible_check_mode }}"  # task will fail if the new rsyslog config is not present yet
