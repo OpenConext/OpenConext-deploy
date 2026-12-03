@@ -16,7 +16,8 @@
 
 - name: "Use mujina_version as defined in the current inventory"
   ansible.builtin.set_fact:
-    mujina_version_override: "{{ mujina_version }}"
+    mujina_idp_version_override: "{{ mujina_idp_version }}"
+    mujina_sp_version_override: "{{ mujina_sp_version }}"
 
 - name: "Place monitoring files and containers per environment"
   ansible.builtin.include_tasks: "create_monitoring.yml"
@@ -27,7 +28,7 @@
 - name: "Place nagios config file"
   ansible.builtin.lineinfile:
     line: "command[check_health_prd]=/opt/openconext/health_check_{{ item }}/check.sh"
-    dest: "/etc/nrpe.d/check_components.cfg"
+    path: "/etc/nrpe.d/check_components.cfg"
     create: true
     mode: '0644'
   with_items: "{{ health_checks }}"

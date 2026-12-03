@@ -4,4 +4,4 @@
     name: "mujina-sp"
     state: "started"
     restart: true
-  when: "mujinaspcontainer is success and mujinaspcontainer is not change"
+  when: "mujina_sp_container is success and mujina_sp_container is not change"

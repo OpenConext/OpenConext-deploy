@@ -26,7 +26,7 @@
 - name: "Create and start the server container"
   community.docker.docker_container:
     name: "{{ mujina_idp_container }}"
-    image: "ghcr.io/openconext/mujina/mujina-idp:{{ mujina_version }}"
+    image: "ghcr.io/openconext/mujina/mujina-idp:{{ mujina_idp_version }}"
     pull: true
     restart_policy: "always"
     state: "started"
@@ -61,7 +61,7 @@
       timeout: "10s"
       retries: 3
       start_period: "10s"
-  register: "mujinaidpcontainer"
+  register: "mujina_idp_container"
 
 - name: "Include the role manage_provision to provision the mujina IdP to Manage"
   ansible.builtin.include_role:

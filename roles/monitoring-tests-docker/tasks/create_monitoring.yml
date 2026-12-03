@@ -20,7 +20,7 @@
     mujina_idp_container: "mujina-idp-{{ env }}"
     mujina_idp_dir_docker: "/opt/openconext/mujina_idp_{{ env }}"
     mujina_idp_port: "{{ monitoring_tests_mujina_idp_port }}"
-    mujina_version: "{{ mujina_version_override }}"
+    mujina_idp_version: "{{ mujina_idp_version_override }}"
 
 - name: "Create mujina sp container"
   ansible.builtin.include_role:
@@ -29,7 +29,7 @@
     mujina_sp_container: "mujina-sp-{{ env }}"
     mujina_sp_dir_docker: "/opt/openconext/mujina_sp_{{ env }}"
     mujina_sp_port: "{{ monitoring_tests_mujina_sp_port }}"
-    mujina_version: "{{ mujina_version_override }}"
+    mujina_sp_version: "{{ mujina_sp_ersion_override }}"
 
 - name: "Place health scripts"
   ansible.builtin.template:

@@ -26,11 +26,11 @@
 - name: "Create and start the server container"
   community.docker.docker_container:
     name: "{{ mujina_sp_container }}"
-    image: "ghcr.io/openconext/mujina/mujina-sp:{{ mujina_version }}"
+    image: "ghcr.io/openconext/mujina/mujina-sp:{{ mujina_sp_version }}"
     pull: true
     restart_policy: "always"
     state: "started"
-    ports: "{{ mujina_sp_port }}:{{ mujina_sp_port }}"
+    published_ports: "{{ mujina_sp_port }}:{{ mujina_sp_port }}"
     env:
       TZ: "{{ timezone }}"
     networks:
@@ -62,7 +62,7 @@
       timeout: "10s"
       retries: 3
       start_period: "10s"
-  register: "mujinaspcontainer"
+  register: "mujina_sp_container"
 
 - name: "Include the role manage_provision to provision the Mujina sp to Manage"
   ansible.builtin.include_role:

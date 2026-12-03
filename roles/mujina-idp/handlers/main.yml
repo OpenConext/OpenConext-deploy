@@ -4,4 +4,4 @@
     name: "mujina-idp"
     state: "started"
     restart: true
-  when: "mujinaidpcontainer is success and mujinaidpcontainer is not change"
+  when: "mujina_idp_container is success and mujina_idp_container is not change"
