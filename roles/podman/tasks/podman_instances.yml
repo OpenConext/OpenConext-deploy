@@ -44,8 +44,9 @@
       state: quadlet
       image: "docker.io/library/{{ item.container_image }}:{{ item.container_version }}"
       pull: always
+      publish: 127.0.0.1:8081:80
       labels:
-        traefik.http.routers.example.rule: "Host(`piet.example.com`)"
+        traefik.http.routers.example.rule: "Host(`piet.example.com`)" # kan weg als niet socket??
         #traefik.http.routers.example.tls: "true"
         traefik.enable: "true"
       network:

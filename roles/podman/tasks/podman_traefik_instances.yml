@@ -100,7 +100,7 @@
       image: "docker.io/library/traefik:{{ podman_traefik_version }}"
       pull: always
       volumes: "{{ podman_traefik_volumes }}"
-      network: "loadbalancer.network"
+      network: "host"
       quadlet_options:
         - |
           SecurityLabelDisable=true
