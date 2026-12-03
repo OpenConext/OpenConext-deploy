@@ -1,57 +1,57 @@
 ---
-- name: Create directory to keep configfile
+- name: "Create directory to keep configfile"
   ansible.builtin.file:
-    dest: "/opt/openconext/pdp"
-    state: directory
-    owner: root
-    group: root
+    path: "/opt/openconext/pdp"
+    state: "directory"
+    owner: "root"
+    group: "root"
     mode: "0770"
 
-- name: Place the serverapplication configfiles
+- name: "Place the serverapplication configfiles"
   ansible.builtin.template:
     src: "{{ item }}.j2"
-    dest: /opt/openconext/pdp/{{ item }}
-    owner: root
-    group: root
+    dest: "/opt/openconext/pdp/{{ item }}"
+    owner: "root"
+    group: "root"
     mode: "0644"
   with_items:
-    - serverapplication.yml
-    - logback.xml
-    - xacml.conext.properties
-  notify: restart pdpserver
+    - "serverapplication.yml"
+    - "logback.xml"
+    - "xacml.conext.properties"
+  notify: "Restart pdpserver"
 
-- name: Remove obsolete pdp containers
+- name: "Remove obsolete pdp containers"
   community.docker.docker_container:
     name: "{{ item }}"
-    state: absent
+    state: "absent"
   loop:
     - "pdpgui"
     - "pdpserver"
 
-- name: Create and start the server container
+- name: "Create and start the server container"
   community.docker.docker_container:
-    name: pdp
+    name: "pdp"
     env:
       TZ: "{{ timezone }}"
-    image: ghcr.io/openconext/openconext-pdp/pdp-server:{{ pdp_version }}
+    image: "ghcr.io/openconext/openconext-pdp/pdp-server:{{ pdp_version }}"
     pull: true
     restart_policy: "{{ pdp_server_restart_policy }}"
-    restart_retries: "{{ pdp_server_restart_retries }}" # Only for restart policy on-failure
-    state: started
+    restart_retries: "{{ pdp_server_restart_retries }}"  # Only for restart policy on-failure
+    state: "started"
     networks: "{{ pdp_docker_networks }}"
     mounts:
-      - source: /opt/openconext/pdp/serverapplication.yml
-        target: /application.yml
-        type: bind
-      - source: /opt/openconext/pdp/logback.xml
-        target: /logback.xml
-        type: bind
-      - source: /opt/openconext/pdp/xacml.conext.properties
-        target: /xacml.conext.properties
-        type: bind
+      - source: "/opt/openconext/pdp/serverapplication.yml"
+        target: "/application.yml"
+        type: "bind"
+      - source: "/opt/openconext/pdp/logback.xml"
+        target: "/logback.xml"
+        type: "bind"
+      - source: "/opt/openconext/pdp/xacml.conext.properties"
+        target: "/xacml.conext.properties"
+        type: "bind"
     command: "-Xmx2048m --spring.config.location=./"
     etc_hosts:
-      host.docker.internal: host-gateway
+      host.docker.internal: "host-gateway"
     labels:
       traefik.http.routers.pdp.rule: "Host(`pdp.{{ base_domain }}`)"
       traefik.http.routers.pdp.tls: "true"
@@ -66,8 +66,20 @@
           "--spider",
           "http://localhost:8080/internal/health",
         ]
-      interval: 10s
-      timeout: 10s
-      retries: 3
-      start_period: 10s
-  register: pdpservercontainer
+      interval: "10s"
+      timeout: "10s"
+      retries: "3"
+      start_period: "10s"
+  register: "pdp_container"
+
+- name: "Provision PDP Oauth client to Manage"
+  ansible.builtin.include_role:
+    name: "manage_provision"
+  vars:
+    manage_provision_entity_type: "oidc10_rp"
+    manage_provision_oidcrp_client_id: "{{ pdp_oauth2_clientid }}"
+    manage_provision_oidcrp_secret: "{{ pdp_client_secret }}"
+    manage_provision_oidcrp_name_en: "{{ pdp_manage_provision_oidcrp_name_en }}"
+    manage_provision_oidcrp_description_en: "{{ pdp_manage_provision_oidcrp_description_en }}"
+    manage_provision_oidcrp_grants: "{{ pdp_manage_provision_oidcrp_grants }}"
+    manage_provision_oidcrp_allowed_resource_servers: "{{ pdp_manage_provision_oidcrp_allowed_resource_servers }}"

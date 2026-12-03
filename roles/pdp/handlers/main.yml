@@ -1,4 +1,5 @@
-- name: restart pdpserver
+---
+- name: "Restart pdpserver"
   community.docker.docker_container:
     name: "pdp"
     state: "started"
@@ -6,4 +7,4 @@
     # avoid restarting it creates unexpected data loss according to docker_container_module notes
     comparisons:
       '*': "ignore"
-  when: "pdpservercontainer is success and pdpservercontainer is not change"
+  when: "pdp_container is success and pdp_container is not change"
