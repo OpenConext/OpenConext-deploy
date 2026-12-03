@@ -104,7 +104,7 @@
         src: "warn-empty-log.sh.j2"
         dest: "{{ rsyslog_checkemptylogs_dir }}/warn-empty-log.sh"
         backup: true
-        mode: "0644"
+        mode: "0755"
 
     - name: "Create cronjob"
       ansible.builtin.cron:
