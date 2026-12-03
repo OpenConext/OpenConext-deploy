@@ -109,7 +109,7 @@
     - name: "Create cronjob"
       ansible.builtin.cron:
         name: "check empty logs"
-        minute: "{{ rsyslog_checkemptylogs_cron_minute | str }}"
-        hour: "{{ rsyslog_checkemptylogs_cron_hour | str }}"
+        minute: "{{ rsyslog_checkemptylogs_cron_minute | string }}"
+        hour: "{{ rsyslog_checkemptylogs_cron_hour | string }}"
         weekday: "{{ rsyslog_checkemptylogs_cron_weekdays }}"
         job: "{{ rsyslog_checkemptylogs_dir }}/warn-empty-log.sh -m"
