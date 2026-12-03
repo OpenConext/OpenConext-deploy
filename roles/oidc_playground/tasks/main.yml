@@ -85,14 +85,15 @@
     env:
       HTTPD_CSP: "{{ httpd_csp.lenient }}"
 
-# - name: Include the role manage_provision to provision oidc_playground resource server to Manage
-#   include_role:
-#     name: manage_provision
-#   vars:
-#     manage_provision_entity_type: oauth20_rs
-#
-# - name: Include the role manage_provision to provision oidc_playground client to Manage
-#   include_role:
-#     name: manage_provision
-#   vars:
-#     manage_provision_entity_type: oidc10_rp
+
+- name: "Provision PDP Oauth client to Manage"
+  ansible.builtin.include_role:
+    name: "manage_provision"
+  vars:
+    manage_provision_entity_type: "oidc10_rp"
+    manage_provision_oidcrp_client_id: "{{ oidc_playground.client_id }}"
+    manage_provision_oidcrp_secret: "{{ oidc_playground.secret }}"
+    manage_provision_oidcrp_name_en: "{{ oidc_playground_manage_provision_oidcrp_name_en }}"
+    manage_provision_oidcrp_description_en: "{{ oidc_playground_manage_provision_oidcrp_description_en }}"
+    manage_provision_oidcrp_grants: "{{ oidc_playground_manage_provision_oidcrp_grants }}"
+    manage_provision_oidcrp_allowed_resource_servers: "{{ oidc_playground_manage_provision_oidcrp_allowed_resource_servers }}"

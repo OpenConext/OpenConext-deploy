@@ -2,3 +2,14 @@
 oidc_playground_dir: "/opt/openconext/oidc-playground"
 oidc_playground_server_restart_policy: "always"
 oidc_playground_server_restart_retries: 0
+
+oidc_playground_manage_provision_oidcrp_name_en: "SURFconext OIDC Playground"
+oidc_playground_manage_provision_oidcrp_description_en: "SURFconext playground application for OpenID Connect"
+oidc_playground_manage_provision_oidcrp_grants:
+  - "implicit"
+  - "authorization_code"
+  - "client_credentials"
+  - "urn:ietf:params:oauth:grant-type:device_code"
+  - "refresh_token"
+oidc_playground_manage_provision_oidcrp_allowed_resource_servers:
+  - "resource-server-playground-client"
