@@ -8,6 +8,6 @@ input(type="imrelp"
       tls.caCert="{{ rsyslog_ca }}"
       tls.authMode="name"
       {# CN of certificate of clients that are allowed to connect.
-       # All clients use the same cert and thus the same "peer name" #}
+       # All clients use the same cert and thus the same "peer name" -#}
       tls.permittedPeer=["{{ listener_peer }}"]
 )
