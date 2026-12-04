@@ -12,7 +12,7 @@
     mujina_idp: "{{ monitoring_mujina_idp[env] }}"
     mujina_idp_container: "mujina-idp-{{ env }}"
     mujina_idp_dir_docker: "/opt/openconext/mujina_idp_{{ env }}"
-    mujina_idp_port: "{{ monitoring_tests_mujina_idp_port }}"
+    mujina_idp_port: "{{ monitoring_tests_mujina_idp_port[env] }}"
 
 - name: "Create mujina sp container"
   ansible.builtin.include_role:
@@ -21,7 +21,7 @@
     mujina_sp: "{{ monitoring_mujina_sp[env] }}"
     mujina_sp_container: "mujina-sp-{{ env }}"
     mujina_sp_dir_docker: "/opt/openconext/mujina_sp_{{ env }}"
-    mujina_sp_port: "{{ monitoring_tests_mujina_sp_port }}"
+    mujina_sp_port: "{{ monitoring_tests_mujina_sp_port[env] }}"
 
 - name: "Place health scripts"
   ansible.builtin.template:
@@ -45,7 +45,7 @@
     restart_policy: "always"
     recreate: false
     published_ports:
-      - "{{ monitoring_tests_port }}:{{ monitoring_tests_port }}"
+      - "{{ monitoring_tests_port[env] }}:{{ monitoring_tests_port[env] }}"
     networks:
       - name: "loadbalancer"
     mounts:
