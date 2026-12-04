@@ -65,7 +65,7 @@ rsyslog_central_apps:
   # infra
   - { program: "haproxy",                target: "haproxy/haproxy.log" }
   - { program: "acme.sh",                target: "haproxy/acme.log" }
-  - { program: "mariadb",                target: "galera/galera.log" }
+  - { program: "mariadbd",                target: "galera/galera.log" }
   - { program: "mongod",                 target: "mongo/mongo.log" }
   - { program: "garb-systemd",           target: "galera/galera_garb.log" }
   - { program: "Keepalived_vrrp",        target: "keepalived/keepalived.log" }
