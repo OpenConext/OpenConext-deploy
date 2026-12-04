@@ -5,31 +5,23 @@
 - name: "Gather new facts for {{ env }}"
   ansible.builtin.setup:
 
-- name: "Retrieve vars from environments inventory"
-  ansible.builtin.include_vars:
-    dir: "{{ inventory_dir }}/../{{ env }}/group_vars/"
-
-- name: "Retrieve secrets from environments inventory"
-  ansible.builtin.include_vars:
-    file: "{{ inventory_dir }}/../{{ env }}/secrets/secrets.yml"
-
 - name: "Create mujina idp container"
   ansible.builtin.include_role:
     name: "mujina_idp"
   vars:
+    mujina_idp: "{{ monitoring_mujina_idp[env] }}"
     mujina_idp_container: "mujina-idp-{{ env }}"
     mujina_idp_dir_docker: "/opt/openconext/mujina_idp_{{ env }}"
     mujina_idp_port: "{{ monitoring_tests_mujina_idp_port }}"
-    mujina_idp_version: "{{ mujina_idp_version_override }}"
 
 - name: "Create mujina sp container"
   ansible.builtin.include_role:
     name: "mujina_sp"
   vars:
+    mujina_sp: "{{ monitoring_mujina_sp[env] }}"
     mujina_sp_container: "mujina-sp-{{ env }}"
     mujina_sp_dir_docker: "/opt/openconext/mujina_sp_{{ env }}"
     mujina_sp_port: "{{ monitoring_tests_mujina_sp_port }}"
-    mujina_sp_version: "{{ mujina_sp_ersion_override }}"
 
 - name: "Place health scripts"
   ansible.builtin.template:
@@ -52,7 +44,7 @@
     state: "started"
     restart_policy: "always"
     recreate: false
-    ports:
+    published_ports:
       - "{{ monitoring_tests_port }}:{{ monitoring_tests_port }}"
     networks:
       - name: "loadbalancer"
