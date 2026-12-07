@@ -54,11 +54,6 @@
       access_key: "{{ s3_admin_access_key }}"
       secret_key: "{{ s3_admin_secret_key }}"
       region: "{{ s3_region }}"
-    amazon.aws.s3_bucket:
-      endpoint_url: "{{ s3_endpoint_url }}"
-      access_key: "{{ s3_admin_access_key }}"
-      secret_key: "{{ s3_admin_secret_key }}"
-      region: "{{ s3_region }}"
     amazon.aws.iam_access_key_info:
       endpoint_url: "{{ s3_endpoint_url }}"
       access_key: "{{ s3_admin_access_key }}"
@@ -69,16 +64,26 @@
       access_key: "{{ s3_admin_access_key }}"
       secret_key: "{{ s3_admin_secret_key }}"
       region: "{{ s3_region }}"
+    amazon.aws.s3_bucket:
+      endpoint_url: "{{ s3_endpoint_url }}"
+      access_key: "{{ s3_admin_access_key }}"
+      secret_key: "{{ s3_admin_secret_key }}"
+      region: "{{ s3_region }}"
   block:
     - name: "Create users"
       ansible.builtin.include_tasks: "users.yml"
 
-#    - name: "Create buckets"
-#      ansible.builtin.include_tasks: "buckets.yml"
-#      vars:
-#        bucket_name: "{{ item.name }}"
-#        bucket_public: "{{ item.public }}"
-#        bucket_users: "{{ item.users }}"
-#      loop: "{{ s3_buckets }}"
-#      loop_control:
-#        label: "{{ item.name }}"
+    # this is the main output from the users role:
+    # s3_user_keys = { "username1": {"user": "username1", "principal": "arn:aws:iam...", "access_key_id": "ABC...", "secret_access_key": "DEF..."}, ... }
+    - ansible.builtin.debug:
+        var: "s3_user_keys"
+
+    - name: "Create buckets"
+      ansible.builtin.include_tasks: "buckets.yml"
+      vars:
+        bucket_name: "{{ item.key }}"
+        bucket_public: "{{ item.value.public }}"
+        bucket_users: "{{ item.value.users }}"
+      loop: "{{ s3_buckets | dict2items }}"
+      loop_control:
+        label: "{{ item.name }}"

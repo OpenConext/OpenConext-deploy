@@ -19,13 +19,13 @@
       - "s3_admin_secret_key | trim | length > 16"
     fail_msg: "admin keys empty or too short."
 
-- name: "Check all bucket names are prefixed with s3_env"
+- name: "Check all bucket names are prefixed with s3_prefix-s3_env"
   ansible.builtin.assert:
     that: "bad_names | length == 0"
-    fail_msg: "Bucket names not prefixed with '{{ s3_env }}-': {{ bad_names }}"
+    fail_msg: "Bucket names not prefixed with '{{  s3_bucket_prefix }}-{{ s3_env }}-': {{ bad_names }}"
     quiet: true
   vars:
-    bad_names: "{{ s3_buckets.keys() | reject('match', (s3_env ~ '-') | regex_escape) | list }}"
+    bad_names: "{{ s3_buckets.keys() | reject('match', (s3_bucket_prefix ~ '-' ~ s3_env ~ '-') | regex_escape) | list }}"
 
 - name: "Check all user names are prefixed with s3_env"
   ansible.builtin.assert:

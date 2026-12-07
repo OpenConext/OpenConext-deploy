@@ -31,7 +31,7 @@
 
 
 ####################################
-## Read existing keyids from al users from s3
+## Read existing keyids from all users from s3 api
 ####################################
 - name: "Fetch Access keys for a user"
   amazon.aws.iam_access_key_info:
@@ -43,9 +43,23 @@
 #- ansible.builtin.debug:
 #    var: "s3_access_key_info"
 
-- name: Build user -> access key ids map
+# Do jinja template magic to build s3_user_access_key_ids: a dict with one entry per S3 user name,
+# holding the list of access key IDs that currently exist in AWS for that user.
+#
+# Input: s3_access_key_info.results, one result per user from the iam_access_key_info loop.
+#   Each result has the user name (item) and that user's access_keys (a list of key objects).
+#   The access_keys are reduced to just their access_key_id values, one list per user.
+#
+# Steps:
+#   1. Take the user names from the results (one per user, in the same order).
+#   2. Pair each user name with its list of access key IDs (zip), so every user gets one pair.
+#   3. Convert those pairs into a dict with community.general.dict.
+#
+# Output: {"<user name>": ["<access key id>", ...], ...}
+#   A user without access keys gets an empty list.
+#   Example: {"env-user1": ["AKIA...", "AKIA..."], "env-user2": []}
+- name: "Build user -> access key ids map"
   ansible.builtin.set_fact:
-#      {{ dict(s3_access_key_info['results'] | map(attribute='item') | zip(s3_access_key_info.results | map(attribute='access_keys') | map('map', attribute='access_key_id') | map('list'))) }}
     s3_user_access_key_ids: >-
       {{ s3_access_key_info['results'] | map(attribute='item')
          | zip(s3_access_key_info.results | map(attribute='access_keys') | map('map', attribute='access_key_id') | map('list'))
@@ -56,8 +70,13 @@
 
 
 ####################################
-## Read existing secrets from secrtes file on each host
+## Read existing secrets from secrets file on each host
 ####################################
+
+# secrets file is a CSV file on /opt/openconext/s3.secrets, containing all S3 acces secrets for that host
+# bacause these are generated dynamically and change by host, we store them centrally; this role will then
+# put the found secrtes for this host in a varaible for the includer role.
+
 - name: "Create secrets file"
   ansible.builtin.copy:
     dest: "{{ s3_secrets_file }}"
@@ -103,23 +122,27 @@
 #- ansible.builtin.debug:
 #    var: "s3_new_access_keys"
 
-# create a new var with actual access keys and secrets; they ar either form the on-disk file or newly created in s3
+# create a var with actual access keys and secrets; they are either from the on-disk file or newly created in s3
 # this is the main output of this module
-- name: "Create var with access keys"
+- name: "Init var with existing access keys"
   ansible.builtin.set_fact:
-    s3_user_keys: >-
-      {%- set out = s3_users_host_secrets.dict -%}
-      {%- for r in s3_new_access_keys.results if r.access_key_id is defined -%}
-      {%- set _ = out.update({r.item: {
-                        'user': r.item,
-                        'access_key_id': r.access_key_id,
-                        'secret_access_key': r.secret_access_key
-                     }}) -%}
-      {%- endfor -%}
-      {{ out }}
+    s3_access_keys: "{{ s3_users_host_secrets['dict'] }}"
+  no_log: true
 
-#- ansible.builtin.debug:
-#    var: "s3_user_keys"
+- name: "Add newly created access keys"
+  ansible.builtin.set_fact:
+    s3_access_keys: >-
+      {{ s3_user_keys | combine({
+           item.item: {
+             'user': item.item,
+             'access_key_id': item.access_key_id,
+             'secret_access_key': item.secret_access_key
+           }
+         }) }}
+  loop: "{{ s3_new_access_keys['results'] | selectattr('access_key_id', 'defined') | list }}"
+  loop_control:
+    label: "{{ item.item }}"
+  no_log: true
 
 
 ####################################
@@ -130,10 +153,35 @@
     dest: "{{ s3_secrets_file }}"
     content: |
       user,access_key_id,secret_access_key
-      {% for row in  s3_user_keys.values() | sort(attribute='user') %}
+      {% for row in s3_access_keys.values() | sort(attribute='user') %}
       "{{ row['user'] }}","{{ row['access_key_id'] }}","{{ row['secret_access_key'] }}"
       {% endfor %}
     mode: "0600"
     owner: "root"
     group: "root"
   no_log: true
+
+
+####################################
+## Set vars with users
+####################################
+- name: "Output user keys"
+  ansible.builtin.set_fact:
+    s3_user_keys: >-
+      {{ s3_user_keys | default({}) | combine({
+           user.user: {
+             'user': user.user,
+             'principal': 'arn:aws:iam::' ~ s3_account_id ~ ':user/' ~ s3_env ~ '/' ~ user.user,
+             'access_key_id': user.access_key_id,
+             'secret_access_key': user.secret_access_key
+           }
+         }) }}
+  vars:
+    user: "{{  item.value }}"
+  loop: "{{ s3_access_keys | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  no_log: true
+
+#- ansible.builtin.debug:
+#    var: "s3_user_keys"
