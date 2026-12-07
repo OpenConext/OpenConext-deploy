@@ -9,7 +9,8 @@ RewriteCond %{REQUEST_URI} !^/orcid
 RewriteRule (.*) /index.html [L]
 
 Redirect /orcid https://link.{{ base_domain }}/aa/api/client/information.html
-ProxyPass /Shibboleth.sso !
+
+RequestHeader set X-Forwarded-Proto "https"
 
 ProxyPass /redirect http://aaserver:8080/aa/api/redirect
 ProxyPass /internal/health http://aaserver:8080/internal/health
@@ -24,13 +25,6 @@ Header always set Referrer-Policy "strict-origin-when-cross-origin"
 Header always set X-Content-Type-Options "nosniff"
 
 <Location />
-  AuthType shibboleth
-  ShibUseHeaders On
-  ShibRequireSession On
-  Require valid-user
-</Location>
-
-<Location ~ "/internal/(health|info)">
   Require all granted
 </Location>
 
