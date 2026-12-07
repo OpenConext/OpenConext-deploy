@@ -1,0 +1,62 @@
+---
+- name: Create loki group
+  ansible.builtin.group:
+    name: loki
+    gid: 10001
+
+- name: Create loki user
+  ansible.builtin.user:
+    name: loki
+    uid: 10001
+    group: loki
+
+- name: Create required directories for grafana
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: loki
+    group: loki
+    mode: "0755"
+  with_items:
+    - "/data/loki"
+    - "/opt/openconext/loki"
+
+- name: Place Loki config file
+  ansible.builtin.copy:
+    src: "files/loki.yaml"
+    dest: "/opt/openconext/loki/loki.yaml"
+    owner: loki
+    group: loki
+
+- name: Start Loki container
+  community.docker.docker_container:
+    name: loki
+    image: "grafana/loki:{{ loki_version }}"
+    state: started
+    restart_policy: unless-stopped
+    command:
+      - -config.file=/etc/loki/loki.yaml
+    networks:
+      - name: "{{ grafana_network }}"
+      - name: loadbalancer
+    ports:
+      - "3100:3100"
+    mounts:
+      - source: "/opt/openconext/loki"
+        target: "/etc/loki"
+        type: "bind"
+      - source: "/data/loki"
+        target: "/loki"
+        type: "bind"
+    healthcheck:
+      test: ["CMD", "/usr/bin/loki", "-health"]
+      interval: "30s"
+      timeout: "5s"
+      retries: 3
+      start_period: "30s"
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: "loadbalancer"
+      traefik.http.routers.lokipoc.rule: "Host(`lokipoc.test2.surfconext.nl`)"
+      traefik.http.routers.lokipoc.tls: "true"
+      traefik.http.services.lokipoc.loadbalancer.server.port: "3100"

@@ -1,0 +1,90 @@
+---
+- name: Create grafana group
+  ansible.builtin.group:
+    name: grafana
+    gid: 5011
+
+- name: Create grafana user
+  ansible.builtin.user:
+    name: grafana
+    uid: 5011
+    group: grafana
+
+- name: Create required directories for grafana alloy
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: grafana
+    group: grafana
+    mode: "0755"
+  with_items:
+    - "/data/grafana_alloy"
+    - "/opt/openconext/grafana_alloy"
+
+- name: Place grafana alloy config file
+  ansible.builtin.copy:
+    src: "files/config.alloy"
+    dest: "/opt/openconext/grafana_alloy"
+    owner: grafana
+    group: grafana
+    mode: 0750
+
+- name: Start Grafana Alloy container
+  community.docker.docker_container:
+    name: grafana-alloy
+    image: "grafana/alloy:{{ grafana_alloy_version }}"
+    state: started
+    restart_policy: unless-stopped
+#    user: "5011"
+#    memory: 256m
+#    memory_reservation: 96m
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+      - /etc/alloy/config.alloy
+    networks:
+      - name: loadbalancer
+    mounts:
+      - source: "/opt/openconext/grafana_alloy"
+        target: "/etc/alloy"
+        type: "bind"
+      - source: "/data/grafana_alloy"
+        target: "/var/lib/alloy"
+        type: "bind"
+    healthcheck:
+      test:
+        - CMD
+        - /bin/bash
+        - -c
+        - 'exec 3<>/dev/tcp/127.0.0.1/12345 && printf "GET /-/ready HTTP/1.0\r\n\r\n" >&3 && read -r status <&3 && [[ "$status" == *"200"* ]]'
+      interval: "10s"
+      timeout: "5s"
+      retries: 3
+    env:
+      #ALLOY_HOSTNAME: ${ALLOY_HOSTNAME:-grafanapoc-host}
+      #ALLOY_OTLP_UPSTREAM: ${ALLOY_OTLP_UPSTREAM}
+      PROMETHEUS_REMOTE_WRITE_URL: "https://prometheus/api/v1/write"
+      #PROMETHEUS_REMOTE_WRITE_URL: "https://prometheus.{{ env }}.surfconext.nl/api/v1/write"
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: "loadbalancer"
+      traefik.http.routers.grafana.rule: "Host(`grafana.{{ env }}.surfconext.nl`)"
+      traefik.http.routers.grafana.tls: "true"
+      traefik.http.services.grafana.loadbalancer.server.port: "3000"
+    volumes:
+    #privileged: true
+      # --------------------------------------------------------
+      # Host metrics / embedded node-exporter
+      # --------------------------------------------------------
+      - /:/rootfs:ro,rslave
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      # --------------------------------------------------------
+      # Docker / embedded cAdvisor
+      # --------------------------------------------------------
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /var/run:/var/run:rw
+      - /sys:/sys:ro
+      - /var/lib/docker:/var/lib/docker:ro
+      - /dev/disk:/dev/disk:ro

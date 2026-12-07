@@ -1,0 +1,13 @@
+---
+# MariaDB default vars
+mariadb_version: "lts"
+mariadb_memory: "4196M"
+zabbix_mysql_user: "zabbix"
+zabbix_mysql_password: "secret"
+zabbix_mysql_root_password: "secret"
+
+# Zabbix default vars
+zabbix_os: "ubuntu"
+zabbix_version: "8.0-latest"
+zabbix_db_env_file: "/opt/openconext/zabbix_mariadb/.db_env"
+

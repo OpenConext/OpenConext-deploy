@@ -1,0 +1,154 @@
+// ============================================================
+// Grafana Alloy Config File
+// ============================================================
+
+logging {
+  level  = "info"
+  format = "logfmt"
+}
+
+// ============================================================
+// Prometheus remote_write destination
+// ============================================================
+
+prometheus.remote_write "prometheus" {
+
+  external_labels = {
+    host = sys.env("ALLOY_HOSTNAME"),
+  }
+
+  endpoint {
+    url = sys.env("PROMETHEUS_REMOTE_WRITE_URL")
+  }
+}
+
+
+// ============================================================
+// HOST METRICS
+// prometheus.exporter.unix embeds node_exporter.
+// ============================================================
+
+prometheus.exporter.unix "host" {
+
+  procfs_path = "/host/proc"
+  sysfs_path  = "/host/sys"
+  rootfs_path = "/rootfs"
+
+  udev_data_path = "/rootfs/run/udev/data"
+
+  include_exporter_metrics = true
+
+  filesystem {
+    mount_points_exclude = "^/(dev|proc|sys|run/credentials/.+|var/lib/docker/.+)($|/)"
+  }
+}
+
+
+prometheus.scrape "host" {
+
+  targets = prometheus.exporter.unix.host.targets
+
+  forward_to = [
+    prometheus.remote_write.prometheus.receiver,
+  ]
+
+  job_name = "node-exporter"
+
+  scrape_interval = "30s"
+  scrape_timeout  = "10s"
+}
+
+
+// ============================================================
+// DOCKER CONTAINER METRICS
+// This is cAdvisor embedded inside Grafana Alloy.
+// ============================================================
+
+prometheus.exporter.cadvisor "docker" {
+
+  docker_host = "unix:///var/run/docker.sock"
+
+  // We only care about Docker containers on this host.
+  docker_only = true
+
+  // Keep the in-memory footprint modest.
+  storage_duration = "1m"
+
+  // Keep Docker labels because they are useful in Grafana
+  // dashboards and allow filtering by Compose project/service.
+  store_container_labels = true
+}
+
+
+prometheus.scrape "cadvisor" {
+
+  targets = prometheus.exporter.cadvisor.docker.targets
+
+  forward_to = [
+    prometheus.remote_write.prometheus.receiver,
+  ]
+
+  job_name = "cadvisor"
+
+  scrape_interval = "30s"
+  scrape_timeout  = "10s"
+}
+
+
+prometheus.scrape "alloy" {
+
+  targets = [
+    {
+      "__address__" = "127.0.0.1:12345",
+    },
+  ]
+
+  forward_to = [
+    prometheus.remote_write.prometheus.receiver,
+  ]
+
+  job_name = "alloy"
+
+  scrape_interval = "30s"
+  scrape_timeout  = "10s"
+}
+
+// ============================================================
+// OPENTELEMETRY TRACES
+// ============================================================
+
+otelcol.receiver.otlp "otlp_receiver" {
+  grpc {
+    endpoint = "0.0.0.0:4317"
+  }
+
+  http {
+    endpoint = "0.0.0.0:4318"
+  }
+
+  output {
+    traces = [
+      otelcol.processor.batch.traces.input,
+    ]
+  }
+}
+
+
+otelcol.processor.batch "traces" {
+  output {
+    traces = [
+      otelcol.exporter.otlp.tempo.input,
+    ]
+  }
+}
+
+
+otelcol.exporter.otlp "tempo" {
+  client {
+    endpoint = sys.env("ALLOY_OTLP_UPSTREAM")
+
+    tls {
+      insecure = true
+    }
+  }
+}

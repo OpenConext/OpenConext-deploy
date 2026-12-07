@@ -1,0 +1,14 @@
+---
+# MariaDB default vars
+mariadb_version: "lts"
+mariadb_memory: "4196M"
+
+# Grafana default vars
+grafana_version: "13.2.2"
+grafana_admin_password: "secret"
+grafana_network: "grafana"
+grafana_db_env_file: "/opt/openconext/grafana/.db_env"
+grafana_database: "grafana"
+grafana_mysql_user: "grafana"
+grafana_mysql_password: "secret"
+grafana_mysql_root_password: "secret"

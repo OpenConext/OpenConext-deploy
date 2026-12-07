@@ -1,0 +1,23 @@
+---
+- name: Create data dir for zabbix proxy
+  ansible.builtin.file:
+    path: "/data/zabbix_proxy"
+    state: directory
+    mode: "0755"
+
+- name: Run Zabbix Proxy container
+  community.docker.docker_container:
+    name: zabbix-proxy
+    image: "zabbix/zabbix-proxy-sqlite3:alpine-{{ zabbix_proxy_version }}"
+    state: started
+    restart_policy: unless-stopped
+    pull: missing
+    init: true
+    mounts:
+      - source: "/data/zabbix_proxy"
+        target: "/var/lib/zabbix/db_data"
+        type: "bind"
+    env:
+      ZBX_HOSTNAME: "{{ ansible_fqdn }}"
+      ZBX_SERVER_HOST: "{{ zabbix_server }}"
+      ZBX_PROXYMODE: "0"

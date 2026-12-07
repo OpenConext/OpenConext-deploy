@@ -1,0 +1,44 @@
+global:
+  scrape_interval: 60s
+  evaluation_interval: 60s
+
+  # Optional: enable native histograms when targets expose them.
+  scrape_native_histograms: true
+
+
+storage:
+  tsdb:
+    retention:
+      time: 30d
+      size: 10GB
+
+
+scrape_configs:
+
+  # ============================================================
+  # HAProxy
+  # ============================================================
+
+  - job_name: "haproxy"
+
+    scrape_interval: 30s
+    scrape_timeout: 10s
+
+    static_configs:
+      - targets:
+          - "lb1.{{ env }}.ams.surfconext.nl:8405"
+
+        labels:
+          host: "lb1.{{ env }}.ams.surfconext.nl"
+
+  - job_name: "prometheus-self"
+    scrape_interval: 30s
+    scrape_timeout: 10s
+
+    static_configs:
+      - targets:
+          - "127.0.0.1:9090"
+        labels:
+          service: "prometheus"
+          environment: "test"
+          site: "tilburg"

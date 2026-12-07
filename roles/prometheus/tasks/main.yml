@@ -1,0 +1,55 @@
+---
+- name: Create prometheus user
+  ansible.builtin.user:
+    name: prometheus
+    uid: 5012
+
+- name: Create required directories for prometheus
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: prometheus
+    group: prometheus
+    mode: "0755"
+  with_items:
+    - "/opt/openconext/prometheus"
+
+- name: Place Prometheus config file
+  ansible.builtin.template:
+    src: "templates/prometheus.yml.j2"
+    dest: "/opt/openconext/prometheus/prometheus.yml"
+    owner: grafana
+    group: grafana
+
+- name: Start Prometheus container
+  community.docker.docker_container:
+    name: prometheus
+    image: "prom/prometheus:{{ prometheus_version }}"
+    state: started
+    restart_policy: unless-stopped
+#    memory: "512M"
+#    memory_reservation: "256M"
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--web.enable-remote-write-receiver"
+      - "--enable-feature=exemplar-storage"
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:9090/-/healthy"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - name: "{{ grafana_network }}"
+      - name: loadbalancer
+    mounts:
+      - source: "/opt/openconext/prometheus"
+        target: "/etc/promtheus"
+        type: "bind"
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: "loadbalancer"
+      traefik.http.routers.prometheus.rule: "Host(`prometheus.{{ env }}.surfconext.nl`)"
+      traefik.http.routers.prometheus.tls: "true"
+      traefik.http.services.prometheus.loadbalancer.server.port: "9090"

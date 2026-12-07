@@ -1,0 +1,148 @@
+---
+- name: Create application network
+  community.docker.docker_network:
+    name: "{{ grafana_network }}"
+    state: present
+
+- name: Create mariadb group
+  ansible.builtin.group:
+    name: "mariadb"
+    gid: 5009
+    state: present
+
+- name: Create mariadb user
+  ansible.builtin.user:
+    user: "mariadb"
+    uid: 5009
+    group: "mariadb"
+
+- name: Create grafana group
+  ansible.builtin.group:
+    name: grafana
+    gid: 5011
+
+- name: Create grafana user
+  ansible.builtin.user:
+    name: grafana
+    uid: 5011
+    group: grafana
+
+- name: Create required directories for grafana
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: grafana
+    group: grafana
+    mode: "0755"
+  with_items:
+    - "/data/grafana"
+    - "/data/grafana_mariadb"
+    - "/opt/openconext/grafana"
+    - "/opt/openconext/grafana_mariadb"
+
+- name: Create db environment file
+  ansible.builtin.template:
+    src: "templates/.db_env.j2"
+    dest: "{{ grafana_db_env_file }}"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+- name: Start MariaDB
+  community.docker.docker_container:
+    name: grafana-mariadb
+    image: "mariadb:{{ mariadb_version }}"
+    state: started
+    restart_policy: unless-stopped
+    memory: "{{ mariadb_memory }}"
+    env_file: "{{ grafana_db_env_file }}"
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_bin
+    mounts:
+      - source: "/data/grafana_mariadb"
+        target: "/var/lib/mysql"
+        type: "bind"
+      - source: "/opt/openconext/grafana_mariadb"
+        target: "/etc/mysql/"
+        type: "bind"
+    healthcheck:
+      test:
+        - CMD
+        - healthcheck.sh
+        - --connect
+        - --innodb_initialized
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - name: "{{ grafana_network }}"
+
+- name: Start Grafana container
+  community.docker.docker_container:
+    name: grafana
+    image: "grafana/grafana:{{ grafana_version }}"
+    state: started
+    restart_policy: unless-stopped
+    user: "5011"
+#    memory: 2048m
+#    memory_reservation: 512m
+    networks:
+      - name: "{{ grafana_network }}"
+      - name: loadbalancer
+    mounts:
+      - source: "/data/grafana"
+        target: "/var/lib/grafana"
+        type: "bind"
+    ports:
+      - "3000:3000"
+    healthcheck:
+      test: ["CMD-SHELL", "curl --fail --silent http://localhost:3000/api/health || exit 1"]
+      interval: "10s"
+      timeout: "5s"
+      retries: 3
+    env:
+      GOMEMLIMIT: 420MiB
+      GF_SERVER_DOMAIN: "rocky4"
+      #GF_SERVER_DOMAIN: "grafanapoc.{{ env }}.surfconext.nl"
+      GF_SERVER_ROOT_URL: "https://rocky4"
+      #GF_SERVER_ROOT_URL: "https://grafana.{{ env }}.surfconext.nl"
+      GF_SERVER_ENFORCE_DOMAIN: "true"
+      GF_DATABASE_TYPE: mysql
+      GF_DATABASE_HOST: grafana-mariadb:3306
+      GF_DATABASE_NAME: "{{ grafana_database }}"
+      GF_DATABASE_USER: "{{ grafana_mysql_user }}"
+      GF_DATABASE_PASSWORD: "{{ grafana_mysql_password }}"
+      GF_DATABASE_SSL_MODE: "disable"
+      GF_DATABASE_MAX_OPEN_CONN: "20"
+      GF_DATABASE_MAX_IDLE_CONN: "5"
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: "{{ grafana_admin_password }}"
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: "loadbalancer"
+      traefik.http.routers.grafana.rule: "Host('rocky4')"
+      #traefik.http.routers.grafana.rule: "Host(`grafana.{{ env }}.surfconext.nl`)"
+      traefik.http.routers.grafana.tls: "false"
+      #traefik.http.routers.grafana.tls: "true"
+      traefik.http.services.grafana.loadbalancer.server.port: "3000"
+
+- name: Place grafan dashboard file
+  ansible.builtin.copy:
+    src: "files/resource-dashboard.json"
+    dest: /opt/openconext/grafana/resource-dashboard.json
+    owner: grafana
+    group: grafana
+
+- name: Import Grafana dashboard
+  community.grafana.grafana_dashboard:
+    grafana_url: "http://rocky4:3000"
+    #grafana_url: "https://grafana.{{ env }}.surfconext.nl"
+    grafana_user: admin
+    grafana_password: "{{ grafana_admin_password }}"
+    state: present
+    path: /opt/openconext/grafana/resource-dashboard.json
+    validate_certs: false  # Remove before pushing to git
+  when: 1 == 2

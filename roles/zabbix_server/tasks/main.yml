@@ -1,0 +1,187 @@
+---
+- name: Create mariadb group
+  ansible.builtin.group:
+    name: "mariadb"
+    gid: 5009
+    state: present
+
+- name: Create mariadb user
+  ansible.builtin.user:
+    user: "mariadb"
+    uid: 5009
+    group: "mariadb"
+
+- name: Create zabbix group
+  ansible.builtin.group:
+    name: "zabbix"
+    gid: 1995
+    state: present
+
+- name: Create zabbix user
+  ansible.builtin.user:
+    user: "zabbix"
+    uid: 1997
+    group: "zabbix"
+
+- name: Create required directories for mariadb
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: mariadb
+    group: mariadb
+    mode: "0755"
+  with_items:
+    - "/data/zabbix_mariadb"
+    - "/opt/openconext/zabbix_mariadb"
+
+- name: Create required directories for zabbix
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: zabbix
+    group: zabbix
+    mode: "0755"
+  with_items:
+    - "/opt/openconext/zabbix_server"
+    - "/opt/openconext/zabbix_backup"
+    - "/opt/openconext/zabbix_web"
+
+- name: Create db environment file
+  ansible.builtin.template:
+    src: "templates/.db_env.j2"
+    dest: "{{ zabbix_db_env_file }}"
+    owner: zabbix
+    group: zabbix
+    mode: "0600"
+  no_log: true
+
+- name: Create zabbix docker network
+  community.docker.docker_network:
+    name: zabbix
+
+# Tijdelijk voor testen
+- name: Create zabbix docker network
+  community.docker.docker_network:
+    name: loadbalancer
+
+- name: Start MariaDB
+  community.docker.docker_container:
+    name: zabbix-mariadb
+    image: "mariadb:{{ mariadb_version }}"
+    state: started
+    restart_policy: unless-stopped
+    memory: "{{ mariadb_memory }}"
+    env_file: "{{ zabbix_db_env_file }}"
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_bin
+    mounts:
+      - source: "/data/zabbix_mariadb"
+        target: "/var/lib/mysql"
+        type: "bind"
+      - source: "/opt/openconext/zabbix_mariadb"
+        target: "/etc/mysql/"
+        type: "bind"
+    healthcheck:
+      test:
+        - CMD
+        - healthcheck.sh
+        - --connect
+        - --innodb_initialized
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - name: zabbix
+
+- name: Ensure Zabbix server is running
+  community.docker.docker_container:
+    name: zabbix-server
+    image: "zabbix/zabbix-server-mysql:{{ zabbix_os }}-{{ zabbix_version }}"
+    state: started
+    restart_policy: unless-stopped
+    memory: 2G
+    env_file: "{{ zabbix_db_env_file }}"
+    env:
+      DB_SERVER_HOST: zabbix-mariadb
+      DB_SERVER_PORT: "3306"
+      TZ: Europe/Amsterdam
+      ZBX_LISTENPORT: "10051"
+      ZBX_DEBUGLEVEL: "3"
+      ZBX_STARTPOLLERS: "5"
+      ZBX_STARTPINGERS: "5"
+      ZBX_STARTDISCOVERERS: "1"
+      ZBX_STARTHTTPPOLLERS: "1"
+      ZBX_CACHESIZE: 256M
+      ZBX_HISTORYCACHESIZE: 64M
+      ZBX_STARTREPORTWRITERS: "1"
+      ZBX_WEBSERVICEURL: http://zabbix-webservice:10053/report
+      ZBX_TRENDCACHESIZE: 32M
+      ZBX_VALUECACHESIZE: 256M
+      ZBX_TIMEOUT: "4"
+      ZBX_LOGSLOWQUERIES: "3000"
+    published_ports:
+      - "10051:10051"
+    healthcheck:
+      test:
+        - "CMD-SHELL"
+        - "bash -c '</dev/tcp/127.0.0.1/10051'"
+      interval: "30s"
+      timeout: "5s"
+      retries: 3
+      start_period: "30s"
+    mounts:
+      - source: "/opt/openconext/zabbix_server/"
+        target: "/var/lib/zabbix"
+        type: "bind"
+    networks:
+      - name: zabbix
+
+- name: Place nginx include file for zabbix web container
+  ansible.builtin.copy:
+    src: "files/{{ item }}"
+    dest: "/opt/openconext/zabbix_web"
+    owner: zabbix
+    group: zabbix
+    mode: 0750
+  with_items:
+    - access-log.conf
+    - listen-ipv6.conf
+    - listen-ipv6-ssl.conf
+    - real-ip.conf
+    - server-common.conf
+    - server-ssl.conf
+    - user.conf
+
+- name: Ensure Zabbix web frontend is running
+  community.docker.docker_container:
+    name: zabbix-web
+    image: "zabbix/zabbix-web-nginx-mysql:{{ zabbix_os }}-{{ zabbix_version }}"
+    state: started
+    #restart_policy: no
+    restart_policy: unless-stopped
+    memory: 1G
+    env_file: "{{ zabbix_db_env_file }}"
+    env:
+      DB_SERVER_HOST: zabbix-mariadb
+      ZBX_SERVER_HOST: zabbix-server
+      ZBX_SERVER_PORT: "10051"
+      ZBX_SERVER_NAME: "SURF Zabbix {{ zabbix_version }}"
+      PHP_TZ: Europe/Amsterdam
+      PHP_MEMORY_LIMIT: 256M
+      PHP_MAX_EXECUTION_TIME: "300"
+      PHP_POST_MAX_SIZE: 16M
+      PHP_UPLOAD_MAX_FILESIZE: 2M
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: "loadbalancer"
+      traefik.http.routers.zabbix-web.tls: "true"
+      traefik.http.routers.zabbix-web.rule: "Host('zabbix.{{ env }}.surfconext.nl`)"
+    mounts:
+      - source: "/opt/openconext/zabbix_web"
+        target: "/etc/nginx/includes"
+        type: "bind"
+    networks:
+      - name: loadbalancer
+      - name: zabbix
