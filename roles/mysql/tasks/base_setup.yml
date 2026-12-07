@@ -29,14 +29,14 @@
     ansible_distribution: "rhel"
   when: "ansible_facts['distribution'] == 'Rocky'"
 
-- name: "Add MariaDB.org repository"
+- name: "Add MariaDB.org repository RedHat"
   ansible.builtin.template:
     src: "mariadb.repo.j2"
     dest: "/etc/yum.repos.d/mariadb.repo"
     mode: "0644"
   when: "ansible_facts['os_family'] == 'RedHat'"
 
-- name: "Add MariaDB repository"
+- name: "Add MariaDB repository Debian"
   ansible.builtin.template:
     src: "mariadb.sources.j2"
     dest: "/etc/apt/sources.list.d/mariadb.sources"
