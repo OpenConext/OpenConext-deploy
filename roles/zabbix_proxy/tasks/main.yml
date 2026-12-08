@@ -1,8 +1,22 @@
 ---
+- name: Create zabbix group
+  ansible.builtin.group:
+    name: "zabbix"
+    gid: 1995
+    state: present
+
+- name: Create zabbix user
+  ansible.builtin.user:
+    user: "zabbix"
+    uid: 1997
+    group: "zabbix"
+
 - name: Create data dir for zabbix proxy
   ansible.builtin.file:
     path: "/data/zabbix_proxy"
     state: directory
+    owner: zabbix
+    group: zabbix
     mode: "0755"
 
 - name: Run Zabbix Proxy container
@@ -12,11 +26,17 @@
     state: started
     restart_policy: unless-stopped
     pull: missing
-    init: true
+    user: "zabbix"
     mounts:
       - source: "/data/zabbix_proxy"
         target: "/var/lib/zabbix/db_data"
         type: "bind"
+    healthcheck:
+      test: ["CMD-SHELL", "pgrep -x zabbix_proxy"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
     env:
       ZBX_HOSTNAME: "{{ ansible_fqdn }}"
       ZBX_SERVER_HOST: "{{ zabbix_server }}"

@@ -2,13 +2,13 @@
 - name: Create mariadb group
   ansible.builtin.group:
     name: "mariadb"
-    gid: 5009
+    gid: 5010
     state: present
 
 - name: Create mariadb user
   ansible.builtin.user:
     user: "mariadb"
-    uid: 5009
+    uid: 5010
     group: "mariadb"
 
 - name: Create zabbix group
@@ -72,6 +72,7 @@
     restart_policy: unless-stopped
     memory: "{{ mariadb_memory }}"
     env_file: "{{ zabbix_db_env_file }}"
+    user: "5010:5010"
     command:
       - --character-set-server=utf8mb4
       - --collation-server=utf8mb4_bin
