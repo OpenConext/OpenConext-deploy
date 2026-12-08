@@ -97,7 +97,7 @@
       {{ s3_buckets_created | combine({
            bucket_name: {
              'arn': 'arn:aws:s3:::' ~ bucket_name,
-             'url': 'https://' ~ bucket_name ~ '.objectstore.surf.nl/',
+             'url': s3_url_template | replace("%bucket%", bucket_name),
              'created': _s3_bucket_result.changed | default(false),
              'public': bucket_public
            }
