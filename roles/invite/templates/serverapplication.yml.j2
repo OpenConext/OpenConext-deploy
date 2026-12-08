@@ -154,11 +154,13 @@ config:
       url: "transparent_authn_context"
 
 feature:
-  enable-performance-seed: False
+  enable-performance-seed: {{ invite.enable_performance_seed | default(False) }}
   # Allow non-eduID accounts to accept invites for rolemanager and inviter
-  allow-for-eduid-only-enforcement-for-non-guests: False
+  allow-for-eduid-only-enforcement-for-non-guests: {{ invite.allow_for_eduid_only_enforcement_for_non_guests | default(False) }}
   # Add login hint, set to False to disable this feature
-  invite-accept-add-login_hint: True
+  invite-accept-add-login_hint: {{ invite.invite_accept_add_login_hint | default(True) }}
+  # Automatically add / remove role urns to / from simple PdP policies of the role applications (see #626)
+  enable-auto-pdp-policy: {{ invite.enable_auto_pdp_policy | default(False) }}
 
 # We don't encode in-memory passwords, but they are reused so do NOT prefix them with {noop}
 external-api-configuration:
