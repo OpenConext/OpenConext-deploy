@@ -16,7 +16,7 @@
   ansible.builtin.package:
     name: "galera-arbitrator-4"
     state: "present"
-  when: "ansible_os_family == 'Debian'"
+  when: ansible_facts["os_family"] == 'Debian'
 
 - name: "Create directory to keep Galera key material"
   ansible.builtin.file:
