@@ -21,13 +21,6 @@
     - "mysql_cluster"
     - "arbiter_node"
 
-- name: "Setup galera cluster"
-  ansible.builtin.include_tasks: "setup_galera.yml"
-  when:
-    - "setup_galera_cluster"
-    - "galera_bootstrap_node is defined"
-    - "galera_bootstrap_node == inventory_hostname"
-
 - name: "Start and enable mariadb"
   ansible.builtin.service:
     name: "mariadb"

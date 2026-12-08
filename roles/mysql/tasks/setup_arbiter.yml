@@ -8,8 +8,8 @@
 
 - name: "Install Galera"
   ansible.builtin.package:
-    name: "galera"
-    state: "installed"
+    name: "galera-4"
+    state: "present"
   when: "ansible_os_family == 'RedHat'"
 
 - name: "Install galera arbritrator"
