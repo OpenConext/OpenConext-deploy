@@ -82,7 +82,7 @@ security:
   backdoor_password: "{{ manage_backdoor_api_password }}"
   api_users_config_path: file://{{ manage_dir }}/manage-api-users.yml
   # Where the browser is sent after the OpenID Connect login, must end with a slash
-  gui_url: /
+  gui_url: https://manage.{{ base_domain }}/
   # The claim and values that make a user a super-user
   super_user_attribute_name: {{ manage_super_user_attribute_name }}
   super_user_values: {{ manage.super_user_team_names }}
@@ -108,7 +108,7 @@ spring:
           oidcng:
             client-id: "{{ manage.oidc_client_id }}"
             client-secret: "{{ manage.oidc_secret }}"
-            redirect-uri: "https://link.{{ base_domain }}/manage/api/login/oauth2/code/oidcng"
+            redirect-uri: "https://manage.{{ base_domain }}/manage/api/login/oauth2/code/oidcng"
             authorization-grant-type: "authorization_code"
             scope: openid
         provider:
