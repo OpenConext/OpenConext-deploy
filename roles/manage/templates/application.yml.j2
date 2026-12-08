@@ -29,7 +29,9 @@ features: {{ manage.features }}
 
 feature_toggles:
   allow_secret_public_rp: True
-
+  # Basic authentication on /manage/api/backdoor for when the OpenID Connect login is broken
+  backdoor_login: False
+  
 push:
   eb:
     url: https://{{ engine_api_domain }}/api/connections
@@ -79,6 +81,9 @@ security:
   backdoor_user_name: {{ manage.backdoor_api_user }}
   backdoor_password: "{{ manage_backdoor_api_password }}"
   api_users_config_path: file://{{ manage_dir }}/manage-api-users.yml
+  # Where the browser is sent after the OpenID Connect login, must end with a slash
+  gui_url: /
+  # The claim and values that make a user a super-user
   super_user_attribute_name: {{ manage_super_user_attribute_name }}
   super_user_values: {{ manage.super_user_team_names }}
 
@@ -96,6 +101,23 @@ sram:
   sram_rp_entity_id: "{{ manage.sram_rp_entity_id }}"
 
 spring:
+  security:
+    oauth2:
+      client:
+          oidcng:
+            client-id: "{{ manage.oidc_client_id }}"
+            client-secret: "{{ manage.oidc_secret }}"
+            redirect-uri: "https://link.{{ base_domain }}/manage/api/login/oauth2/code/oidcng"
+            authorization-grant-type: "authorization_code"
+            scope: openid
+        provider:
+          oidcng:
+            authorization-uri: "https://connect.{{ base_domain }}/oidc/authorize"
+            token-uri: "https://connect.{{ base_domain }}/oidc/token"
+            user-info-uri: "https://connect.{{ base_domain }}/oidc/userinfo"
+            jwk-set-uri: "https://connect.{{ base_domain }}/oidc/certs"
+            user-name-attribute: sub
+            user-info-authentication-method: client_secret_basic
   mail:
     host: {{ smtp_server }}
     port: 25
