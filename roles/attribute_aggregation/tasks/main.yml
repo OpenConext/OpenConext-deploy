@@ -88,7 +88,7 @@
 - name: Create the gui link container
   community.docker.docker_container:
     name: "aalink"
-    image: "ghcr.io/openconext/openconext-basecontainers/apache2-shibboleth:latest"
+    image: "ghcr.io/openconext/openconext-basecontainers/apache2:latest"
     pull: "always"
     restart_policy: "always"
     state: "started"
@@ -125,9 +125,6 @@
       OPENCONEXT_INSTANCENAME: "{{ instance_name }}"
       OPENCONEXT_ENGINE_LOGOUT_URL: "https://engine.{{ base_domain }}/logout"
       OPENCONEXT_HELP_EMAIL: "{{ support_email }}"
-      SHIB_ENTITYID: "https://link.{{ base_domain }}/shibboleth"
-      SHIB_REMOTE_ENTITYID: "https://engine.{{ base_domain }}/authentication/idp/metadata"
-      SHIB_REMOTE_METADATA: "{{ shibboleth_metadata_sources.engine }}"
   register: "aa_linkcontainer"
 
 - name: Remove obsolete pdp containers

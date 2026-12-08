@@ -353,6 +353,8 @@ manage:
         scopes: ["READ"]
       }
   oidc_rp_redirect_url_format: "url"
+  oidc_client_id: "manage.{{ base_domain }}"
+  oidc_secret: "{{ manage_oidc_secret }}"
 
 # If values are added, please add them to the IdP-Dashboard locales
 mfa_values_supported:
