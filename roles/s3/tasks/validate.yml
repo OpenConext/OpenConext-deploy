@@ -25,6 +25,7 @@
     fail_msg: "Bucket names not prefixed with '{{  s3_bucket_prefix }}-{{ s3_env }}-': {{ bad_names }}"
     quiet: true
   vars:
+    # noinspection UndefinedVariable  (OrchidE false positive)
     bad_names: "{{ s3_buckets.keys() | reject('match', (s3_bucket_prefix ~ '-' ~ s3_env ~ '-') | regex_escape) | list }}"
 
 - name: "Check all user names are prefixed with s3_env"
@@ -33,6 +34,7 @@
     fail_msg: "User names not prefixed with '{{ s3_env }}-': {{ bad_names }}"
     quiet: true
   vars:
+    # noinspection UndefinedVariable  (OrchidE false positive)
     all_users: "{{ s3_buckets.values() | map(attribute='users', default={}) | map('list') | flatten | unique | sort }}"
     bad_names: "{{ all_users | reject('match', (s3_env ~ '-') | regex_escape) | list }}"
 
@@ -60,7 +62,13 @@
     {%- for b in s3_buckets -%}
     {%- for u, v in (b.users | default({})).items() -%}
     {%- set v = v if v is mapping else {} -%}
-    {%- set ns.items = ns.items + [{'bucket': b.name, 'user': u, 'read': v.get('read', true), 'write': v.get('write', false), 'extra_keys': v.keys() | list | difference(['read', 'write'])}] -%}
+    {%- set ns.items = ns.items + [{
+      'bucket': b.name,
+      'user': u,
+      'read': v.get('read', true),
+      'write': v.get('write', false),
+      'extra_keys': v.keys() | list | difference(['read', 'write'])
+    }] -%}
     {%- endfor -%}
     {%- endfor -%}
     {{ ns.items }}

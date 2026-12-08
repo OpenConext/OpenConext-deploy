@@ -9,10 +9,6 @@
 #          acc-openconext2:
 #            read: true
 
-- debug: var=bucket_name
-- debug: var=bucket_public
-- debug: var=bucket_users
-
 ####################################
 ## Validate inputs
 ####################################
@@ -44,7 +40,6 @@
 ####################################
 ## Create new buckets
 ####################################
-
 - name: "Build user to AWS S3 principal map"
   ansible.builtin.set_fact:
     s3_users_principals: >-
@@ -52,37 +47,35 @@
          | zip(bucket_users | map('regex_replace', '^', 'arn:aws:iam::' ~ s3_account_id ~ ':user/' ~ s3_env ~ '/'))
          | community.general.dict }}
 
+# result:
+# s3_users_principals = { "username1": "arn:aws:iam:RGW123...:user/ENV/username1", ... }
+
+# temp var in which all defaults (read and write) are set.
+# somewhat complex jinja, but the main idea that we create a default with the first zip() and that
+# the combine() overwrites the defaults with values that have been set explicitly
 - name: "Normalize bucket_users such that defaults are present"
   ansible.builtin.set_fact:
-    _bucket_users: >-
+    _s3_bucket_users: >-
       {{ bucket_users | list
            | zip([{'read': true, 'write': false}] * (bucket_users | length))
            | community.general.dict
            | combine(bucket_users, recursive=true) }}
 
+# select user principals with read and write permissions
 - name: "Build read and write user principal lists"
   ansible.builtin.set_fact:
     s3_bucket_users_read: >-
-      {{ _bucket_users | dict2items
+      {{ _s3_bucket_users | dict2items
          | selectattr('value.read')
          | map(attribute='key')
          | map('extract', s3_users_principals)
          | list }}
     s3_bucket_users_write: >-
-      {{ _bucket_users | dict2items
+      {{ _s3_bucket_users | dict2items
          | selectattr('value.write')
          | map(attribute='key')
          | map('extract', s3_users_principals)
          | list }}
-
-- ansible.builtin.debug:
-    var: "s3_users_principals"
-
-- ansible.builtin.debug:
-    var: "s3_bucket_users_read"
-
-- ansible.builtin.debug:
-    var: "s3_bucket_users_write"
 
 # create the bucket
 - name: "Create bucket"
@@ -94,10 +87,19 @@
   vars:
     _s3_bucket_arn: "arn:aws:s3:::{{ bucket_name }}"
   delegate_to: "localhost"
-  register: "s3_bucket_result"
+  register: "_s3_bucket_result"
   run_once: true
   become: false
 
-
-- debug:
-    var: "s3_bucket_result"
+- name: "Add bucket details to s3_buckets_created"
+  ansible.builtin.set_fact:
+    s3_buckets_created: >-
+      {{ s3_buckets_created | combine({
+           bucket_name: {
+             'arn': 'arn:aws:s3:::' ~ bucket_name,
+             'url': 'https://' ~ bucket_name ~ '.objectstore.surf.nl/',
+             'created': _s3_bucket_result.changed | default(false),
+             'public': bucket_public
+           }
+         })
+      }}

@@ -3,12 +3,12 @@
 # get input like this:
 #
 # s3_buckets:
-#  "test2-test-bucket":
+#  "surfaccess-test2-test-bucket":
 #    public: true
 #    users:
 #      "test2-openconext":
 #        write: true
-#  "test2-access-dashboard-images":
+#  "surfaccess--access-dashboard-images":
 #    public: true
 #    users:
 #      "test2-access-dashboard":
@@ -16,36 +16,41 @@
 
 # and output like this:
 #
-# s3_created_buckets:
-#   "test2-test-bucket":
+# s3_user_keys = {
+#  "test2-openconext": {
+#    "access_key_id: "ABC...",
+#    "secret_access_key": "DEF...",
+#    "user": "test2-openconext",
+#    "principal": "arn:aws:iam::<ACCOUNT>:user/test2/test2-openconext1"
+#  },
+#  "test2-access-dashboard": {
+#    "access_key_id: "GHI...",
+#    "secret_access_key": "JKL...",
+#    "user": "test2-access-dashboard",
+#    "principal": "arn:aws:iam::<ACCOUNT>:user/test2/test2-access-dashboard"
+#  }
+# }
+#
+# s3_buckets_created:
+#   "surfaccess-test2-test-bucket":
+#     arn: "arn:aws:s3:::surfaccess-test2-test-bucket",
+#     url: "https://surfaccess-test2-test-bucket.objectstore.surf.nl/",
+#     created: true,   # newly created
 #     public: true
-#     users:
-#       "openconext":
-#         name: "test2-openconext":
-#         read: true
-#         write: true
-#         secret: "SECRET_EVIL_SECRET"
-#   "test2-access-dashboard-images":
+#   "surfaccess-test2-access-dashboard-images":
+#     arn: "arn:aws:s3:::surfaccess-test2-access-dashboard-images",
+#     url: "https://ssurfaccess-test2-access-dashboard-images.objectstore.surf.nl/",
+#     created: false,   # bucket already existed
 #     public: true
-#     users:
-#       "access-dashboard":
-#         name: "test2-access-dashboard"
-#         read: true
-#         write: true
-#         secret: "ANOTHER_SECRET"
-
-
 
 - name: "Validate S3 role inputs before making API calls"
   ansible.builtin.include_tasks: "validate.yml"
 
+# extract users from the bucket structure
 - name: "Collect unique S3 users"
   ansible.builtin.set_fact:
+    # noinspection UndefinedVariable  (OrchidE false positive)
     s3_users: "{{ s3_buckets.values() | map(attribute='users') | map('list') | flatten | unique | sort }}"
-
-- name: "Debug users"
-  ansible.builtin.debug:
-    var: "s3_users"
 
 - name: "Manage S3 resources and access keys"
   module_defaults:
@@ -70,13 +75,18 @@
       secret_key: "{{ s3_admin_secret_key }}"
       region: "{{ s3_region }}"
   block:
+    # create the users as defined in s3_users
     - name: "Create users"
       ansible.builtin.include_tasks: "users.yml"
 
     # this is the main output from the users role:
     # s3_user_keys = { "username1": {"user": "username1", "principal": "arn:aws:iam...", "access_key_id": "ABC...", "secret_access_key": "DEF..."}, ... }
-    - ansible.builtin.debug:
-        var: "s3_user_keys"
+    # - ansible.builtin.debug:
+    #     var: "s3_user_keys"
+
+    - name: "Initialize output var"
+      ansible.builtin.set_fact:
+        s3_buckets_created: {}
 
     - name: "Create buckets"
       ansible.builtin.include_tasks: "buckets.yml"
