@@ -3,12 +3,12 @@
 - name: "Make sure groups exist"
   ansible.builtin.group:
     name: "{{ item }}"
-    state: present
+    state: "present"
   loop:
     - "lbops"
     - "haproxy"
 
-- name: Create acme user
+- name: "Create acme user"
   ansible.builtin.user:
     name: "acme"
     state: "present"
@@ -17,14 +17,14 @@
       - "haproxy"
     append: true
 
-- name: Install acl package so ansible can run as an unprivilegd user
+- name: "Install acl package so ansible can run as an unprivileged user"
   ansible.builtin.package:
     name:
       - "acl"
       - "bind9-dnsutils"
     state: "present"
 
-- name: Clone the acme.sh repo
+- name: "Clone the acme.sh repo"
   ansible.builtin.git:
     repo: "https://github.com/acmesh-official/acme.sh.git"
     dest: "/opt/acmesh/"
@@ -32,7 +32,7 @@
     update: true
   register: "haproxy_acme_update"
 
-- name: "Install the acme.sh script"
+- name: "Install the acme.sh script"  # noqa: no-handler
   ansible.builtin.command:
     cmd: |
       sh /opt/acmesh/acme.sh --install --accountemail "{{ admin_email }}"
@@ -42,7 +42,7 @@
   become: true
   become_user: "acme"
 
-- name: Set email address in acme config
+- name: "Set email address in acme config"
   ansible.builtin.lineinfile:
     path: "/home/acme/.acme.sh/account.conf"
     line: "ACCOUNT_EMAIL='{{ admin_email }}'"
@@ -51,11 +51,11 @@
     group: "acme"
     mode: "0600"
 
-- name: Find CA account dir
+- name: "Find CA account dir"
   ansible.builtin.set_fact:
     haproxy_acme_ca_dir: "/home/acme/.acme.sh/ca/{{ haproxy_acme_server | replace('https://', '') }}"
 
-- name: Create the acme account
+- name: "Create the acme account"
   ansible.builtin.command:
     cmd: |
       /home/acme/.acme.sh/acme.sh
@@ -64,24 +64,19 @@
           --eab-hmac-key "{{ haproxy_acme_eab_hmac_key }}"
           --server "{{ haproxy_acme_server }}"
     creates: "{{ haproxy_acme_ca_dir }}/account.json"
-  register: "acme_account"
+  register: "haproxy_acme_account"
   become: true
   become_user: "acme"
 
-- name: Remove default cronjob for renewal
+- name: "Remove default cronjob for renewal"
   ansible.builtin.file:
     path: "/var/spool/cron/crontabs/acme"
     state: "absent"
 
-- name: Install cronjob for renewal
-  ansible.builtin.copy:
+- name: "Install cronjob for renewal"
+  ansible.builtin.template:
+    src: "acme_cronjob.j2"
     dest: "/etc/cron.d/acme-renew"
     owner: "root"
     group: "root"
     mode: "0644"
-    content: |
-      MAILTO=surfconext-beheer@surf.nl
-      {{ haproxy_acme_cronjob_min }} {{ haproxy_acme_cronjob_hour }}    * *   {{ haproxy_acme_cronjob_dow }}    acme    /home/acme/.acme.sh/acme.sh --syslog 6 --cron --home /home/acme/.acme.sh > /dev/null
-      {%- if haproxy_acme_cronjob_monitor_url | default('') -%}
-         {# #} && curl -fsS --retry 3 -o /dev/null {{ haproxy_acme_cronjob_monitor_url }}
-      {%- endif %}
