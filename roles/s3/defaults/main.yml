@@ -4,3 +4,9 @@ s3_bucket_prefix: "openconext"
 s3_env: "{{ env }}"
 s3_region: "default"
 s3_url_template: "https://%bucket%.objectstore.surf.nl/"
+
+# Output: set by this role (set_fact). Do not set this yourself.
+# Map of S3 user -> access keys.
+s3_user_keys: {}
+# Map of bucket name -> bucket details
+s3_buckets_created: {}
