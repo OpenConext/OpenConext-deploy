@@ -4,3 +4,5 @@ access_dashboard_external_sho: ["eduid.nl"]
 access_dashboard_owner_sho: ["example.com"]
 access_dashboard_super_admins: ["urn:collab:person:example.com:admin"]
 access_dashboard_product_name: "OpenConext Access"
+access_dashboard_bucket_name: "{{ s3_bucket_prefix }}-{{ env }}-access-dashboard"
+access_dashboard_bucket_user: "{{ env }}-access-dashboard"

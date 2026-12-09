@@ -59,7 +59,7 @@ spring:
     show-sql: false
   datasource:
     driver-class-name: "org.mariadb.jdbc.Driver"
-    url: "jdbc:mariadb://{{ access_dashboard.db.host }}/access_dashboard?autoReconnect=true"
+    url: "jdbc:mariadb://{{ access_dashboard.db.host }}/{{ access_dashboard.db.database }}?autoReconnect=true"
     username: "{{ access_dashboard.db.user }}"
     password: "{{ access_dashboard.db.secret }}"
   flyway:
@@ -213,10 +213,10 @@ statistics:
   password: "{{ access_dashboard.statistics.password }}"
 
 s3storage:
-  url: "{{ access_dashboard.s3_storage.url }}"
-  key: "{{ access_dashboard.s3_storage.key }}"
-  secret: "{{ access_dashboard.s3_storage.secret }}"
-  bucket: "{{ access_dashboard.s3_storage.bucket }}"
+  url: "{{ access_dashboard_s3_storage.url }}"
+  key: "{{ access_dashboard_s3_storage.key }}"
+  secret: "{{ access_dashboard_s3_storage.secret }}"
+  bucket: "{{ access_dashboard_s3_storage.bucket }}"
 
 ohdear:
   apiKey: "{{ access_dashboard_ohdear_apikey }}"

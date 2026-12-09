@@ -1,4 +1,35 @@
 ---
+- name: "Create S3 buckets"
+  ansible.builtin.include_role:
+    name: "s3"
+    public: true
+  vars:
+    # unfortunately, ansible won't expand variable in regular yaml keys.
+    s3_buckets: >-
+      {{
+        {
+           access_dashboard_bucket_name: {
+             'public': true,
+             'users': {
+               access_dashboard_bucket_user: {'read': true, 'write': true}
+             }
+           }
+        }
+      }}
+
+- name: "Set access key"
+  ansible.builtin.set_fact:
+    access_dashboard_s3_storage:
+      key: "{{ s3_user_keys[access_dashboard_bucket_user].access_key_id }}"
+      secret: "{{ s3_user_keys[access_dashboard_bucket_user].secret_access_key }}"
+      bucket: "{{ access_dashboard_bucket_name }}"
+      url: "{{ s3_buckets_created[access_dashboard_bucket_name].url }}"
+
+
+#- ansible.builtin.debug:
+#    var: "access_dashboard_s3_storage"
+
+
 - name: "Create directory to keep configfile"
   ansible.builtin.file:
     path: "/opt/openconext/access_dashboard"
@@ -83,6 +114,6 @@
         type: "bind"
         read_only: true
     env:
-      S3_STORAGE_URL: "{{ access_dashboard.s3_storage.url }}"
-      S3_STORAGE_BUCKET: "{{ access_dashboard.s3_storage.bucket }}"
+      S3_STORAGE_URL: "{{ access_dashboard_s3_storage.url }}"
+      S3_STORAGE_BUCKET: "{{ access_dashboard_s3_storage.bucket }}"
   register: "access_dashboard_gui_container"
