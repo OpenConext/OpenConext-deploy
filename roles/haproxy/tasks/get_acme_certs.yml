@@ -1,5 +1,5 @@
 ---
-- name: Create list of domains to request certificates for
+- name: "Create list of domains to request certificates for"
   ansible.builtin.set_fact:
     haproxy_ssl_hosts: >
       {{
@@ -12,8 +12,8 @@
         | unique | sort
       }}
 
-- name: "print all active TLS hosts"
-  debug:
+- name: "Print all active TLS hosts"
+  ansible.builtin.debug:
     var: "haproxy_ssl_hosts"
 
 ##############################################################################
@@ -79,10 +79,10 @@
 ##############################################################################
 ## get new certs
 ##############################################################################
-- name: Check existence of acme CNAME records
+- name: "Check existence of acme CNAME records"
   ansible.builtin.command:
     cmd: "dig +short -t CNAME '_acme-challenge.{{ item }}'"
-  register: haproxy_acme_cname
+  register: "haproxy_acme_cname"
   failed_when: "haproxy_acme_cname.stdout == ''"
   changed_when: false
   loop: "{{ haproxy_ssl_hosts }}"
@@ -91,10 +91,10 @@
   check_mode: false  # this is safe run run, even in check mode
   run_once: true
 
-- name: Update certificates on one host at a time
+- name: "Update certificates on one host at a time"
   throttle: 1
   block:
-    - name: Issue the certificates using acme
+    - name: "Issue the certificates using acme"
       ansible.builtin.command:
         cmd: |
           /home/acme/.acme.sh/acme.sh
@@ -107,7 +107,7 @@
             --dnssleep 3
             --server "{{ haproxy_acme_server }}"
             --domain "{{ item }}"
-            {{ acme_account.changed | ternary('--force', '') }}
+            {{ haproxy_acme_account is changed | ternary('--force', '') }}
       environment:
         ACMEDNS_BASE_URL: "{{ haproxy_acmedns.baseurl }}"
         ACMEDNS_USERNAME: "{{ haproxy_acmedns.username }}"
@@ -115,9 +115,9 @@
         ACMEDNS_SUBDOMAIN: "{{ haproxy_acmedns.subdomain }}"
       loop: "{{ haproxy_ssl_hosts }}"
       throttle: 1
-      register: "acme_issue"
-      changed_when: "acme_issue.rc == 0"
-      failed_when: 'acme_issue.rc != 0 and acme_issue.rc != 2'
+      register: "_haproxy_acme_issue"
+      changed_when: "_haproxy_acme_issue.rc == 0"
+      failed_when: '_haproxy_acme_issue.rc != 0 and _haproxy_acme_issue.rc != 2'
       become_user: "acme"
       become: true
 
@@ -126,7 +126,7 @@
     # 1. Cold-deploy the certificates to haproxy's certs directory
     # 2. Make sure haproxy is started, and hot-deploy the certificates to haproxy though the socket API
 
-    - name: Cold-deploy the certificates to haproxy  # noqa: no-handler
+    - name: "Cold-deploy the certificates to haproxy"  # noqa: no-handler
       ansible.builtin.command:
         cmd: |
           /home/acme/.acme.sh/acme.sh
@@ -136,26 +136,26 @@
       environment:
         DEPLOY_HAPROXY_PEM_PATH: "/etc/haproxy/certs"
       loop: "{{ haproxy_ssl_hosts }}"
-      register: "result"
-      changed_when: "result.rc == 0"
-      when: "acme_issue.changed"
+      register: "_haproxy_acme_cold_deploy"
+      changed_when: "_haproxy_acme_cold_deploy.rc == 0"
+      when: "_haproxy_acme_issue is changed"
       become_user: "acme"
       become: true
 
-    - name: Start and enable haproxy
+    - name: "Start and enable haproxy"
       ansible.builtin.service:
         name: "haproxy"
         state: "started"
         enabled: true
 
-    - name: Wait for port 443 to become open  # noqa: no-handler
+    - name: "Wait for port 443 to become open"  # noqa: no-handler
       ansible.builtin.wait_for:
         port: 443
         delay: 5
         host: "{{ haproxy_sni_ip.ipv4 }}"
-      when: "acme_issue.changed"
+      when: "_haproxy_acme_issue is changed"
 
-    - name: Hot-deploy the certificates to haproxy  # noqa: no-handler
+    - name: "Hot-deploy the certificates to haproxy"  # noqa: no-handler
       ansible.builtin.command:
         cmd: |
           /home/acme/.acme.sh/acme.sh
@@ -167,8 +167,8 @@
         DEPLOY_HAPROXY_STATS_SOCKET: "/var/lib/haproxy/haproxy.stats"
         DEPLOY_HAPROXY_PEM_PATH: "/etc/haproxy/certs"
       loop: "{{ haproxy_ssl_hosts }}"
-      when: "acme_issue.changed"
-      register: "result"
-      changed_when: "result.changed"
+      when: "_haproxy_acme_issue is changed"
+      register: "_haproxy_acme_hot_deploy"
+      changed_when: "_haproxy_acme_hot_deploy is changed"
       become_user: "acme"
       become: true

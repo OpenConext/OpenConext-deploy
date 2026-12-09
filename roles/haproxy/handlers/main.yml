@@ -1,19 +1,10 @@
 ---
-- name: restart haproxy
+- name: "Restart haproxy"
   ansible.builtin.service:
-    name: haproxy
-    state: restarted
+    name: "haproxy"
+    state: "restarted"
 
-- name: reload haproxy
+- name: "Reload haproxy"
   ansible.builtin.service:
-    name: haproxy
-    state: reloaded
-
-- name: restart rsyslog
-  ansible.builtin.service:
-    name: rsyslog
-    state: restarted
-
-- name: reload systemd
-  ansible.builtin.systemd:
-    daemon_reload: true
+    name: "haproxy"
+    state: "reloaded"
