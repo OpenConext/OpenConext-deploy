@@ -1,0 +1,3 @@
+---
+zabbix_version: "8.0" 
+zabbix_gpg_key_url: "https://repo.zabbix.com/zabbix-official-repo.key"

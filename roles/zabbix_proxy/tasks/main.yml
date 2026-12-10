@@ -13,11 +13,22 @@
 
 - name: Create data dir for zabbix proxy
   ansible.builtin.file:
-    path: "/data/zabbix_proxy"
+    path: "{{ item }}"
     state: directory
     owner: zabbix
     group: zabbix
     mode: "0755"
+  with_items:
+    - "/data/zabbix_proxy"
+    - "/opt/openconext/zabbix_proxy"
+
+- name: Place zabbix encryption file
+  ansible.builtin.copy:
+    content: "{{ zabbix_psk }}"
+    dest: /opt/openconext/zabbix_proxy/surfautoreg.psk
+    owner: zabbix
+    group: zabbix
+    mode: 0600
 
 - name: Run Zabbix Proxy container
   community.docker.docker_container:
@@ -25,9 +36,13 @@
     image: "zabbix/zabbix-proxy-sqlite3:alpine-{{ zabbix_proxy_version }}"
     state: started
     restart_policy: unless-stopped
-    pull: missing
     user: "zabbix"
+    published_ports:
+      - "10051:10051"
     mounts:
+      - source: "/opt/openconext/zabbix_proxy"
+        target: "/var/lib/zabbix/enc/"
+        type: "bind"
       - source: "/data/zabbix_proxy"
         target: "/var/lib/zabbix/db_data"
         type: "bind"
@@ -41,3 +56,28 @@
       ZBX_HOSTNAME: "{{ ansible_fqdn }}"
       ZBX_SERVER_HOST: "{{ zabbix_server }}"
       ZBX_PROXYMODE: "0"
+      ZBX_TLSCONNECT: "psk"
+      ZBX_TLSACCEPT: "psk"
+      ZBX_TLSPSKIDENTITY: "{{ zabbix_identity }}"
+      ZBX_TLSPSKFILE: "surfautoreg.psk"
+
+- name: Add proxy to zabbix server
+  community.zabbix.zabbix_proxy:
+    proxy_name: "{{ ansible_fqdn }}"
+    operating_mode: active
+    state: present
+    tls_connect: PSK
+    tls_accept: PSK
+    tls_psk_identity: "SURF Zabbix autoregistration"
+    tls_psk: "{{ zabbix_psk }}"
+  become: false
+  vars:
+    ansible_connection: httpapi
+    ansible_network_os: community.zabbix.zabbix
+    ansible_host: "rocky4"
+    ansible_httpapi_port: 8080
+    ansible_httpapi_use_ssl: false
+    ansible_httpapi_validate_certs: false
+    ansible_zabbix_url_path: ""  # Use your frontend path; often "zabbix" or "".
+    ansible_user: "{{ zabbix_api_user }}"
+    ansible_httpapi_pass: "{{ zabbix_api_password }}"

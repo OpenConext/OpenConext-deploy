@@ -1,3 +1,2 @@
 ---
-grafana_alloy_version: "v1.19.2"
-grafana_network: "grafana"
+grafana_gpg_key_url: https://apt.grafana.com/gpg-full.key

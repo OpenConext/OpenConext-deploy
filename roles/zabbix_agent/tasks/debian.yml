@@ -1,0 +1,33 @@
+---
+- name: "Install gnupg"
+  ansible.builtin.package:
+    name: gnupg
+    state: present
+
+- name: "Download zabbix gpg key"
+  ansible.builtin.get_url:
+    url: "{{ zabbix_repo_deb_gpg_key_url }}"
+    dest: "{{ zabbix_repo_gpg_key }}"
+    mode: "0644"
+    force: true
+  when: not ansible_check_mode # Because get_url always has changed status in check_mode.
+
+- name: "Configure zabbix repository"
+  ansible.builtin.copy:
+    dest: /etc/apt/sources.list.d/zabbix.sources
+    owner: root
+    group: root
+    mode: 0644
+    content: |
+      Types: deb
+      Enabled: yes
+      URIs: {{ zabbix_repo_deb_url }}
+      Suites: {{ ansible_facts['distribution_release'] }}
+      Components: main
+      Architectures: amd64
+      Signed-By: {{ zabbix_repo_gpg_key }}
+
+- name: "Install zabbix"
+  ansible.builtin.package:
+    name: zabbix-agent2
+    state: present

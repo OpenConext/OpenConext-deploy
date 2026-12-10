@@ -1,0 +1,61 @@
+---
+- name: Import zabbix gpg key
+  ansible.builtin.rpm_key:
+    key: "{{ zabbix_gpg_key_url }}"
+    state: present
+  when: ansible_os_family == "RedHat"
+
+- name: Import zabbix gpg key
+  ansible.builtin.get_url:
+    url: "{{ zabbix_gpg_key_url }}"
+    dest: /etc/apt/keyrings/repo-signing-key.gpg
+    owner: root
+    group: root
+    mode: "0644"
+  when: ansible_os_family == "Debian"
+
+- name: Install Zabbix repository on Debian-family servers
+  ansible.builtin.apt:
+    deb: "https://repo.zabbix.com/zabbix/{{ zabbix_version }}/release/debian/pool/main/z/zabbix-release/zabbix-release_latest_{{ zabbix_version }}+{{ ansible_os_family | lower }}{{ ansible_distribution_major_version }}_all.deb"
+  when: ansible_os_family == "Debian"
+
+- name: Install Zabbix repository on Rocky Linux
+  ansible.builtin.dnf:
+    name: "https://repo.zabbix.com/zabbix/{{ zabbix_version }}/release/rocky/{{ ansible_distribution_major_version }}/noarch/zabbix-release-latest.el{{ ansible_distribution_major_version }}.noarch.rpm"
+    state: present
+  when: ansible_os_family == "RedHat"
+
+- name: Install Zabbix Agent
+  ansible.builtin.package:
+    name: zabbix-agent2
+    state: present
+
+- name: Create zabbix psk directory
+  ansible.builtin.file:
+    state: directory 
+    path: /etc/zabbix/psk
+    owner: zabbix
+    group: zabbix
+
+- name: Place zabbix encryption file
+  ansible.builtin.copy:
+    content: "{{ zabbix_psk }}"
+    dest: /etc/zabbix/psk/surfautoreg.psk
+    owner: zabbix
+    group: zabbix
+    mode: 0600
+
+- name: Place surf config for zabbix agent
+  ansible.builtin.template:
+    src: templates/surf.conf.j2
+    dest: /etc/zabbix/zabbix_agent2.d/surf.conf
+    owner: root
+    group: root
+    mode: 0644
+  notify: Restart Zabbix Agent
+
+- name: Enable and start Zabbix Agent
+  ansible.builtin.service:
+    name: zabbix-agent2
+    enabled: true
+    state: started

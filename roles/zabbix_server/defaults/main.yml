@@ -11,3 +11,24 @@ zabbix_os: "ubuntu"
 zabbix_version: "8.0-latest"
 zabbix_db_env_file: "/opt/openconext/zabbix_mariadb/.db_env"
 
+# Zabbix actions
+zabbix_actions:
+  - name: "Auto register hosts"
+    source: "auto_registration"
+    operations:
+      - type: "add_host"
+      - type: "add_to_host_group"
+        host_groups: "Linux servers"
+      - type: "link_to_template"
+        templates:
+          - "Linux by Zabbix agent active"
+  - name: "Add DB template" 
+    source: "auto_registration"
+    conditions:
+      - type: "Host_name"
+        operator: "contains"
+        value: "db"
+    operations:
+      - type: "link_to_template"
+        templates:
+          - "MariaDB by Zabbix agent active"

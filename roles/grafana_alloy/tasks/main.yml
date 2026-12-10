@@ -1,90 +1,68 @@
 ---
-- name: Create grafana group
-  ansible.builtin.group:
-    name: grafana
-    gid: 5011
+- name: Install required packages
+  ansible.builtin.apt:
+    name:
+      - gpg
+      - wget
+    state: present
+    update_cache: true
+  when: ansible_facts['os_family'] == 'Debian'
 
-- name: Create grafana user
+- name: Download Grafana GPG Key
+  ansible.builtin.get_url:
+    url : "{{ grafana_gpg_key_url }}"
+    dest: /etc/apt/keyrings/grafana.asc
+    mode: "0644"
+  when: ansible_facts['os_family'] == 'Debian'
+
+- name: Add Grafana repository
+  ansible.builtin.apt_repository:
+    repo: "deb [signed-by=/etc/apt/keyrings/grafana.asc] https://apt.grafana.com stable main"
+    filename: grafana
+    state: present
+  when: ansible_facts['os_family'] == 'Debian'
+
+- name: Add Grafana repository
+  ansible.builtin.yum_repository:
+    name: grafana
+    description: Grafana
+    baseurl: https://rpm.grafana.com
+    enabled: true
+    gpgcheck: true
+    repo_gpgcheck: true
+    gpgkey: https://rpm.grafana.com/gpg.key
+    sslverify: true
+  when: ansible_facts['os_family'] == 'RedHat'
+
+- name: Install Alloy
+  ansible.builtin.package:
+    name: alloy
+    state: present
+
+- name: Place Alloy environment variables
+  ansible.builtin.template:
+    src: templates/alloy_config.j2
+    dest: /etc/default/alloy
+    owner: root
+    group: root
+    mode: 0644
+
+- name: Check if this is a docker host
+  ansible.builtin.getent:
+    database: group
+    key: docker
+    fail_key: false
+  register: docker_host
+
+- name: Add alloy user to docker group on docker hosts
   ansible.builtin.user:
-    name: grafana
-    uid: 5011
-    group: grafana
+    name: alloy
+    groups: docker
+    append: true
+  when: "docker_host.ansible_facts.getent_group['docker'] is not none"
 
-- name: Create required directories for grafana alloy
-  ansible.builtin.file:
-    path: "{{ item }}"
-    state: directory
-    owner: grafana
-    group: grafana
-    mode: "0755"
-  with_items:
-    - "/data/grafana_alloy"
-    - "/opt/openconext/grafana_alloy"
-
-- name: Place grafana alloy config file
-  ansible.builtin.copy:
-    src: "files/config.alloy"
-    dest: "/opt/openconext/grafana_alloy"
-    owner: grafana
-    group: grafana
-    mode: 0750
-
-- name: Start Grafana Alloy container
-  community.docker.docker_container:
-    name: grafana-alloy
-    image: "grafana/alloy:{{ grafana_alloy_version }}"
+- name: Enable and start Alloy
+  ansible.builtin.systemd_service:
+    name: alloy
+    enabled: true
     state: started
-    restart_policy: unless-stopped
-#    user: "5011"
-#    memory: 256m
-#    memory_reservation: 96m
-    command:
-      - run
-      - --server.http.listen-addr=0.0.0.0:12345
-      - --storage.path=/var/lib/alloy/data
-      - /etc/alloy/config.alloy
-    networks:
-      - name: loadbalancer
-    mounts:
-      - source: "/opt/openconext/grafana_alloy"
-        target: "/etc/alloy"
-        type: "bind"
-      - source: "/data/grafana_alloy"
-        target: "/var/lib/alloy"
-        type: "bind"
-    healthcheck:
-      test:
-        - CMD
-        - /bin/bash
-        - -c
-        - 'exec 3<>/dev/tcp/127.0.0.1/12345 && printf "GET /-/ready HTTP/1.0\r\n\r\n" >&3 && read -r status <&3 && [[ "$status" == *"200"* ]]'
-      interval: "10s"
-      timeout: "5s"
-      retries: 3
-    env:
-      #ALLOY_HOSTNAME: ${ALLOY_HOSTNAME:-grafanapoc-host}
-      #ALLOY_OTLP_UPSTREAM: ${ALLOY_OTLP_UPSTREAM}
-      PROMETHEUS_REMOTE_WRITE_URL: "https://prometheus/api/v1/write"
-      #PROMETHEUS_REMOTE_WRITE_URL: "https://prometheus.{{ env }}.surfconext.nl/api/v1/write"
-    labels:
-      traefik.enable: "true"
-      traefik.docker.network: "loadbalancer"
-      traefik.http.routers.grafana.rule: "Host(`grafana.{{ env }}.surfconext.nl`)"
-      traefik.http.routers.grafana.tls: "true"
-      traefik.http.services.grafana.loadbalancer.server.port: "3000"
-    volumes:
-    #privileged: true
-      # --------------------------------------------------------
-      # Host metrics / embedded node-exporter
-      # --------------------------------------------------------
-      - /:/rootfs:ro,rslave
-      - /proc:/host/proc:ro
-      - /sys:/host/sys:ro
-      # --------------------------------------------------------
-      # Docker / embedded cAdvisor
-      # --------------------------------------------------------
-      - /var/run/docker.sock:/var/run/docker.sock
-      - /var/run:/var/run:rw
-      - /sys:/sys:ro
-      - /var/lib/docker:/var/lib/docker:ro
-      - /dev/disk:/dev/disk:ro

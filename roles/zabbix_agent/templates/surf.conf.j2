@@ -1,0 +1,12 @@
+# SURF Specifieke Agent configuratie
+ServerActive={{ zabbix_proxy }}:10051
+Server={{ zabbix_proxy }}
+HostnameItem=system.hostname[fqdn,lower]
+HostInterfaceItem=system.hostname[fqdn,lower]
+ForceActiveChecksOnStart=1
+HostMetadata=Linux role:docker
+TLSConnect=psk
+TLSAccept=psk
+TLSPSKIdentity=SURF Zabbix autoregistration
+TLSPSKFile=/etc/zabbix/psk/surfautoreg.psk
+ListenIP=0.0.0.0

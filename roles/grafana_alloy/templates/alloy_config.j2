@@ -1,0 +1,11 @@
+# Grafana Alloy service environment configuratie
+
+CONFIG_FILE="/etc/alloy/config.alloy"
+
+# Centrale Prometheus remote-write receiver
+PROMETHEUS_REMOTE_WRITE_URL="{{ prometheus_write_url }}"
+PROMETHEUS_REMOTE_WRITE_URL="https://prometheuspoc.test2.surfconext.nl/api/v1/write"
+
+# Alloy runtime opties
+# Alloy UI/debug endpoint lokaal op de machine
+CUSTOM_ARGS="--server.http.listen-addr=127.0.0.1:12345"

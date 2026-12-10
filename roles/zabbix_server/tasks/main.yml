@@ -164,6 +164,8 @@
     restart_policy: unless-stopped
     memory: 1G
     env_file: "{{ zabbix_db_env_file }}"
+    published_ports:
+      - "8080:8080"
     env:
       DB_SERVER_HOST: zabbix-mariadb
       ZBX_SERVER_HOST: zabbix-server
@@ -178,7 +180,9 @@
       traefik.enable: "true"
       traefik.docker.network: "loadbalancer"
       traefik.http.routers.zabbix-web.tls: "true"
-      traefik.http.routers.zabbix-web.rule: "Host('zabbix.{{ env }}.surfconext.nl`)"
+      traefik.http.routers.zabbix-web.rule: "Host('rocky4`)"
+      #traefik.http.routers.zabbix-web.rule: "Host('zabbix.{{ env }}.surfconext.nl`)"
+      traefik.http.services.grafana.loadbalancer.server.port: "8080"
     mounts:
       - source: "/opt/openconext/zabbix_web"
         target: "/etc/nginx/includes"
@@ -186,3 +190,44 @@
     networks:
       - name: loadbalancer
       - name: zabbix
+
+- name: Allow PSK-based autoregistration
+  community.zabbix.zabbix_autoregister:
+    tls_accept:
+      - tls_with_psk
+    tls_psk_identity: "{{ zabbix_identity }}"
+    tls_psk: "{{ zabbix_psk }}"
+  become: false
+  vars:
+    ansible_connection: httpapi
+    ansible_network_os: community.zabbix.zabbix
+    ansible_host: "rocky4"
+    ansible_httpapi_port: 8080
+    ansible_httpapi_use_ssl: false
+    ansible_httpapi_validate_certs: false
+    ansible_zabbix_url_path: ""  # Use your frontend path; often "zabbix" or "".
+    ansible_user: "{{ zabbix_api_user }}"
+    ansible_httpapi_pass: "{{ zabbix_api_password }}"
+  when: not ansible_check_mode
+
+- name: Add autoregistration actions
+  community.zabbix.zabbix_action:
+    name: "{{ item.name }}"
+    event_source: "{{ item.source }}"
+    state: present
+    status: enabled
+    esc_period: 60
+    conditions: "{{ item.conditions | default(omit) }}"
+    operations: "{{ item.operations | default(omit) }}"
+  become: false
+  vars:
+    ansible_connection: httpapi
+    ansible_network_os: community.zabbix.zabbix
+    ansible_host: "rocky4"
+    ansible_httpapi_port: 8080
+    ansible_httpapi_use_ssl: false
+    ansible_httpapi_validate_certs: false
+    ansible_zabbix_url_path: ""  # Use your frontend path; often "zabbix" or "".
+    ansible_user: "{{ zabbix_api_user }}"
+    ansible_httpapi_pass: "{{ zabbix_api_password }}"
+  with_items: "{{ zabbix_actions }}"
