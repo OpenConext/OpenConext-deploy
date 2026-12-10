@@ -59,7 +59,7 @@ spring:
     show-sql: false
   datasource:
     driver-class-name: "org.mariadb.jdbc.Driver"
-    url: "jdbc:mariadb://{{ access_dashboard.db.host }}/{{ access_dashboard.db.database }}?autoReconnect=true"
+    url: "jdbc:mariadb://{{ access_dashboard.db.host }}/access_dashboard?sslMode=verify-ca&serverSslCert=/db_ca.pem&autoReconnect=true"
     username: "{{ access_dashboard.db.user }}"
     password: "{{ access_dashboard.db.secret }}"
   flyway:
@@ -89,6 +89,11 @@ cron:
 lifecycle:
   user: "lifecycle"
   password: "{{ access_dashboard_lifecycle_secret }}"
+
+# Used by the Invite server to fetch the menu model of a user it has authenticated
+menu:
+  user: "invite"
+  password: "{{ access_dashboard_menu_invite_secret }}"
 
 jira:
   enabled: "{{ access_dashboard.jira.enabled }}"
@@ -124,6 +129,7 @@ config:
   feedback_widget_enabled: true
   demo_seed_enabled: "{{ access_dashboard.demo_seed_enabled }}"
   test_environment: "{{ access_dashboard.test_environment }}"
+  demo_login_only: "False"
   jira_browse_base_url: "{{ access_dashboard.jira.browse_base_url }}"
   # For other environments, move to group_vars
   identity_providers:

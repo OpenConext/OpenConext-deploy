@@ -38,6 +38,14 @@
     group: "root"
     mode: "0770"
 
+- name: "Copy Galera CA certificate"
+  ansible.builtin.copy:
+    src: "{{ inventory_dir }}/files/certs/galera/galera_ca.pem"
+    dest: "/opt/openconext/access_dashboard/"
+    owner: "root"
+    group: "root"
+    mode: "0644"
+
 - name: "Place the server configfiles"
   ansible.builtin.template:
     src: "{{ item }}.j2"
@@ -79,6 +87,10 @@
         read_only: true
       - source: "/opt/openconext/access_dashboard/logback.xml"
         target: "/logback.xml"
+        type: "bind"
+        read_only: true
+      - source: "/opt/openconext/access_dashboard/galera_ca.pem"
+        target: "/db_ca.pem"
         type: "bind"
         read_only: true
     command: "-Xmx512m --spring.config.location=./"
