@@ -6,3 +6,5 @@ access_dashboard_super_admins: ["urn:collab:person:example.com:admin"]
 access_dashboard_product_name: "OpenConext Access"
 access_dashboard_bucket_name: "{{ s3_bucket_prefix }}-{{ env }}-access-dashboard"
 access_dashboard_bucket_user: "{{ env }}-access-dashboard"
+access_dashboard_smtp_server: "{{ smtp_server }}"
+access_dashboard_smtp_port: "25"
