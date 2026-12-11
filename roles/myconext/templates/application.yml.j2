@@ -211,6 +211,16 @@ sms:
   route: "{{ myconext.sms_api_route }}"
   enabled: True
 
+notifications-configuration:
+  base_url: "https://notifications.{{ base_domain }}"
+  users:
+    -
+      clientId: eduid-login
+      password: "{{ notifications_secret }}"
+    -
+      clientId: eduid-mijn
+      password: "{{ notifications_secret }}"
+
 tiqr_configuration: "file:///config/tiqr.configuration.yml"
 
 # We don't encode in-memory passwords, but they are reused so do NOT prefix them with {noop}
