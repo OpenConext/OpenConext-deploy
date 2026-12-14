@@ -31,6 +31,8 @@ feature_toggles:
   allow_secret_public_rp: True
   # Basic authentication on /manage/api/backdoor for when the OpenID Connect login is broken
   backdoor_login: False
+  # Respond to the EngineBlock push preview with a file download instead of JSON rendered in the GUI
+  push_preview_download: True
 
 push:
   eb:
