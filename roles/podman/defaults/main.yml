@@ -32,12 +32,13 @@ podman_traefik_instances:
 #     container_version: latest
 
 podman_instances:
-  - container_user: nginx
+  - container_name: example
+    container_vhost_name: "piet.example.com"
+    container_user: nginx
     container_group: nginx
     container_uid: 2001
     container_gid: 2001
     container_networks: nginx
-    container_name: example
     container_image: nginx
     container_version: latest
     container_homedir: "{{ podman_container_root_dir }}/{{ container_name }}"

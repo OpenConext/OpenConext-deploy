@@ -33,6 +33,7 @@
   become: true
   block:
 
+  # preflight check ip/port in use, name in use, vhost anme in use
   - name: Create the podman network
     containers.podman.podman_network:
       state: quadlet

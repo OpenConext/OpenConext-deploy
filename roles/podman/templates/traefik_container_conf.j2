@@ -1,13 +1,13 @@
 http:
   routers:
-    nginx:
-      rule: "Host(`piet.example.com`)"
+    {{ container_name }}:
+      rule: "Host(`{{ container_vhost_name }}`)"
       entryPoints:
         - web
       service: nginx
 
   services:
-    nginx:
+    {{ container_name }}:
       loadBalancer:
         servers:
-          - url: "http://127.0.0.1:8081"
+          - url: "http://{{ {{ container_publish_ip }}:{{ container_publish_port }}"
