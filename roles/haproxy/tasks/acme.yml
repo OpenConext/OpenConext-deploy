@@ -30,6 +30,7 @@
     dest: "/opt/acmesh/"
     version: "{{ haproxy_acmesh_version }}"
     update: true
+  diff: false  # no need to see all code changes on update
   register: "haproxy_acme_update"
 
 - name: "Install the acme.sh script"  # noqa: no-handler
