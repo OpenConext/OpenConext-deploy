@@ -11,6 +11,14 @@
   ansible.builtin.fail:
     msg: "Sorry, this role only works on RedHat family servers"
 
+- name: Container root directory
+  ansible.builtin.file:
+    path: "{{ podman_container_root_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
 - name: Install podman
   ansible.builtin.dnf:
     name: podman

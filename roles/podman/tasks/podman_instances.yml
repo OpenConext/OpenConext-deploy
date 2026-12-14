@@ -4,7 +4,7 @@
     name: "{{ item.container_group }}"
     gid: "{{ item.container_gid }}"
 
-- name: Add traefik user
+- name: Add container user
   ansible.builtin.user:
     name: "{{ item.container_user }}"
     uid: "{{ item.container_uid }}"
@@ -12,7 +12,7 @@
     create_home: true
     home: "{{ item.container_homedir }}"
 
-- name: Enable lingering to for traefik user
+- name: Enable lingering to for container user
   # This fixes Failed to connect to bus: No such file or directory
   ansible.builtin.command:
     argv:
@@ -44,13 +44,13 @@
       state: quadlet
       image: "docker.io/library/{{ item.container_image }}:{{ item.container_version }}"
       pull: always
-      publish: 127.0.0.1:8081:80
+      publish: "{{ container_publish_ip }}:{{ container_publish_port }}:{{ container_port}}"
       labels:
         traefik.http.routers.example.rule: "Host(`piet.example.com`)" # kan weg als niet socket??
         #traefik.http.routers.example.tls: "true"
         traefik.enable: "true"
       network:
-        - "{{ item.container_networks }}.network" # add option mutiple networks
+        - "{{ item.container_networks }}.network"
         #- "mariadb.network"
       quadlet_options:
         - |
@@ -66,17 +66,22 @@
       scope: user
       daemon_reload: true
 
-- name: Gather facts on the container
-  become_user: "{{ item.container_user }}"
-  containers.podman.podman_container_info:
-    name: "{{ item.container_name }}"
-  register: result
+  - name: Place the dynamic configuration file # dit moet straks dynamisch per container
+    ansible.builtin.template:
+       src: "traefik_container_conf.j2"
+       dest: "{{ item.traefik_homedir }}/{{ item.traefik_container }}/config/dynamic/nginx.yaml"
+       mode: "0640"
 
-- name: Container debug info
-  ansible.builtin.debug:
-    var: result
-    verbosity: 2
-  when: result
+  - name: Gather facts on the container
+    containers.podman.podman_container_info:
+      name: "{{ item.container_name }}"
+    register: result
+
+  - name: Container debug info
+    ansible.builtin.debug:
+      var: result
+      verbosity: 2
+    when: result
 
 # niet alle images komen van docker variabele url
 # vhost variabel niet piet.example.com

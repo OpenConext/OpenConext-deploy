@@ -1,5 +1,7 @@
 ---
 # defaults file for podman
+podman_container_root_dir: "/opt/openconext"
+podman_default_container_publish_ip: "127.0.0.1"
 
 podman_traefik_conf: "file" # file for conffiles per container, socket for mounting and reading the podman socket
 
@@ -38,8 +40,10 @@ podman_instances:
     container_name: example
     container_image: nginx
     container_version: latest
-    container_homedir: /home/nginx
-
+    container_homedir: "{{ podman_container_root_dir }}/{{ container_name }}"
+    container_port: 80
+    container_publish_port: 8081 # todo check for port already in use
+    container_publish_ip: "{{ podman_default_container_publish_ip }}"
 # dubbele code (user id etc)
 # naamgeving container toevoegen aan traefik array
 # nginx straks alleen als voorbeeld

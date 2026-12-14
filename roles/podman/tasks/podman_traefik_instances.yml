@@ -65,12 +65,6 @@
         path: "{{ item.traefik_homedir }}/{{ item.traefik_container }}/config/dynamic"
         mode: "0750"
 
-    - name: Place the dynamic configuration file # dit moet straks dynamisch per container
-      ansible.builtin.template:
-        src: nginx.j2
-        dest: "{{ item.traefik_homedir }}/{{ item.traefik_container }}/config/dynamic/nginx.yaml"
-        mode: "0640"
-
   - name: Socket based configuration
     when: podman_traefik_conf == "socket"
     block:
