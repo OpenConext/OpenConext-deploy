@@ -1,0 +1,37 @@
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Sid": "PublicRead",
+            "Effect": "{{ 'Allow' if bucket_public else 'Deny' }}",
+            "Principal": "*",
+            "Action": "s3:GetObject",
+            "Resource": "arn:aws:s3:::{{ bucket_name }}/*"
+        }
+{% if s3_bucket_users_read %},
+        {
+            "Sid": "AppList",
+            "Effect": "Allow",
+            "Principal": {"AWS": {{ s3_bucket_users_read | to_json }}},
+            "Action": "s3:ListBucket",
+            "Resource": "arn:aws:s3:::{{ bucket_name }}"
+        },
+        {
+            "Sid": "AppRead",
+            "Effect": "Allow",
+            "Principal": {"AWS": {{ s3_bucket_users_read | to_json }}},
+            "Action": ["s3:GetObject"],
+            "Resource": "arn:aws:s3:::{{ bucket_name }}/*"
+        }
+{% endif %}
+{% if s3_bucket_users_write %},
+        {
+            "Sid": "AppWrite",
+            "Effect": "Allow",
+            "Principal": {"AWS": {{ s3_bucket_users_write |to_json }}},
+            "Action": ["s3:PutObject", "s3:AbortMultipartUpload", "s3:DeleteObject"],
+            "Resource": "arn:aws:s3:::{{ bucket_name }}/*"
+        }
+        {% endif %}
+    ]
+}
