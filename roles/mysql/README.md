@@ -1,7 +1,7 @@
 Mysql
 =========
 
-This role can deploy a single node mysql database on debian or rocky based machines. It can also deploy a gelara cluster to a set of rocky machines.
+This role can deploy a single node mysql database on debian or rocky based machines. It can also deploy a galera cluster to a set of rocky machines.
 
 
 Role Variables
