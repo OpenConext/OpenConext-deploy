@@ -8,3 +8,6 @@ access_dashboard_bucket_name: "{{ s3_bucket_prefix }}-{{ env }}-access-dashboard
 access_dashboard_bucket_user: "{{ env }}-access-dashboard"
 access_dashboard_smtp_server: "{{ smtp_server }}"
 access_dashboard_smtp_port: "25"
+
+# set to tru to install static site instead of dashboard
+access_dashboard_static_site: false
