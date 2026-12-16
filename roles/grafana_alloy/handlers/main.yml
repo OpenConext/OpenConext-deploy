@@ -1,3 +1,5 @@
-#SPDX-License-Identifier: MIT-0
 ---
-# handlers file for grafana_alloy
+- name: Alloy restart
+  ansible.builtin.systemd_service:
+    name: alloy
+    state: restarted

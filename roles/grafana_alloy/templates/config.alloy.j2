@@ -1,0 +1,80 @@
+// Grafana Alloy - Remote Linux/Docker Host
+//
+// Verzameld:
+//   - Linux host metrics
+//   - Alloy metrics
+//
+// Stuurt:
+//   - Prometheus Remote Write
+//
+// Niet geactiveerd:
+//   - Docker/system logs -> Loki
+//   - Application Metrics
+//   - OpenTelemetry traces
+
+logging {
+  level  = "info"
+  format = "logfmt"
+}
+
+
+// Prometheus remote_write destination
+
+prometheus.remote_write "prometheus" {
+  external_labels = {
+    host = constants.hostname,
+  }
+
+  endpoint {
+    url = "{{ prometheus_gateway }}"
+  }
+}
+
+
+// HOST METRICS
+// Embedded node_exporter
+
+prometheus.exporter.unix "host" {
+  // Alloy runs inside Docker, so use the mounted host filesystems.
+  procfs_path = "/proc"
+  sysfs_path  = "/sys"
+  rootfs_path = "/rootfs"
+
+  udev_data_path = "/rootfs/run/udev/data"
+
+  include_exporter_metrics = true
+
+  filesystem {
+    mount_points_exclude = "^/(dev|proc|sys|run/credentials/.+|var/lib/docker/.+)($|/)"
+  }
+}
+
+prometheus.scrape "host" {
+  targets = prometheus.exporter.unix.host.targets
+
+  forward_to = [
+    prometheus.remote_write.prometheus.receiver,
+  ]
+
+  job_name        = "integrations/node-exporter"
+  scrape_interval = "30s"
+  scrape_timeout  = "10s"
+}
+
+// Alloy self-monitoring
+
+prometheus.scrape "alloy" {
+  targets = [
+    {
+      "__address__" = "127.0.0.1:12345",
+    },
+  ]
+
+  forward_to = [
+    prometheus.remote_write.prometheus.receiver,
+  ]
+
+  job_name        = "alloy"
+  scrape_interval = "30s"
+  scrape_timeout  = "10s"
+}

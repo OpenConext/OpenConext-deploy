@@ -1,0 +1,66 @@
+// Receive Prometheus remote_write from client Alloys.
+prometheus.receive_http "clients" {
+  http {
+    listen_address = "0.0.0.0"
+    listen_port    = 12346
+  }
+
+  forward_to = [prometheus.remote_write.backend.receiver]
+}
+
+// Send metrics to Prometheus or Mimir.
+prometheus.remote_write "backend" {
+  endpoint {
+    url = "{{ prometheus_server }}"
+  }
+}
+
+// Receive OTLP logs, metrics, and traces from client Alloys.
+otelcol.receiver.otlp "clients" {
+  grpc {
+    endpoint = "0.0.0.0:4317"
+  }
+
+  http {
+    endpoint = "0.0.0.0:4318"
+  }
+
+  output {
+    metrics = [otelcol.processor.batch.clients.input]
+    logs    = [otelcol.processor.batch.clients.input]
+    traces  = [otelcol.processor.batch.clients.input]
+  }
+}
+
+otelcol.processor.batch "clients" {
+  output {
+    metrics = [otelcol.exporter.prometheus.backend.input]
+    logs    = [otelcol.exporter.loki.backend.input]
+    traces  = [otelcol.exporter.otlp.tempo.input]
+  }
+}
+
+otelcol.exporter.prometheus "backend" {
+  forward_to = [prometheus.remote_write.backend.receiver]
+}
+
+otelcol.exporter.loki "backend" {
+  forward_to = [loki.write.backend.receiver]
+}
+
+loki.write "backend" {
+  endpoint {
+    url = "{{ loki_server }}"
+  }
+}
+
+otelcol.exporter.otlp "tempo" {
+  client {
+    endpoint = "{{ tempo_server }}"
+
+    // Set false and configure TLS if Tempo requires a secure connection.
+    tls {
+      insecure = true
+    }
+  }
+}

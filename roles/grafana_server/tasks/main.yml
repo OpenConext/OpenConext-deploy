@@ -19,12 +19,12 @@
 - name: Create grafana group
   ansible.builtin.group:
     name: grafana
-    gid: 5011
+    gid: 472
 
 - name: Create grafana user
   ansible.builtin.user:
     name: grafana
-    uid: 5011
+    uid: 472
     group: grafana
 
 - name: Create required directories for mariadb
@@ -96,7 +96,7 @@
     image: "grafana/grafana:{{ grafana_version }}"
     state: started
     restart_policy: unless-stopped
-    user: "5011"
+    user: "472:472"
 #    memory: 2048m
 #    memory_reservation: 512m
     networks:

@@ -39,13 +39,14 @@
     name: alloy
     state: present
 
-- name: Place Alloy environment variables
+- name: Place Alloy config file
   ansible.builtin.template:
-    src: templates/alloy_config.j2
-    dest: /etc/default/alloy
+    src: templates/config.alloy.j2
+    dest: /etc/alloy/config.alloy
     owner: root
     group: root
     mode: 0644
+  notify: Alloy restart
 
 - name: Check if this is a docker host
   ansible.builtin.getent:
