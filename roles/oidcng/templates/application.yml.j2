@@ -102,6 +102,7 @@ eduid:
   uri: "https://login.{{ myconext_base_domain }}/myconext/api/attribute-manipulation"
   enabled: {{ oidcng.eduid_attribute_manipulation_enabled }}
 
+{% if oidcng_proxied_token_introspection %}
 # The Authorization Servers we trust for proxied token introspection, see https://doi.org/10.5281/zenodo.10205863
 # Only used if features.proxied-token-introspection is true
 proxied-token-introspection:
@@ -112,8 +113,9 @@ proxied-token-introspection:
       jwks-uri: https://connect.test2.surfconext.nl/oidc/certs
       introspection-uri: https://as.example.org/introspect
       # The credentials of this oidcng instance at the trusted Authorization Server
-      client-id: {{ proxied_token_introspection_client }}
-      secret: {{ proxied_token_introspection_secret }}
+      client-id: {{ oidcng.proxied_token_introspection_client }}
+      secret: "{{ oidcng.proxied_token_introspection_secret }}"
+{% endif %}
 
 management:
   health:
