@@ -139,7 +139,26 @@
       #traefik.http.routers.grafana.tls: "true"
       traefik.http.services.grafana.loadbalancer.server.port: "3000"
 
-- name: Place grafan dashboard file
+- name: Add datasource {{ item }}
+  community.grafana.grafana_datasource:
+    grafana_url: "http://rocky4:3000"
+    #grafana_url: "https://grafana.{{ env }}.surfconext.nl"
+    grafana_user: admin
+    grafana_password: "{{ grafana_admin_password }}"
+    name: "{{ item.name }}"
+    ds_type: "{{ item.name | lower }}"
+    ds_url: "{{ item.url }}"
+    access: proxy
+    state: present
+  with_items:
+    - name: Prometheus
+      url: "http://prometheus:9090"
+    - name: Tempo
+      url: "http://tempo:3200"
+    - name: Loki
+      url: "http://loki:3100"
+
+- name: Place grafana dashboard file
   ansible.builtin.copy:
     src: "files/resource-dashboard.json"
     dest: /opt/openconext/grafana/resource-dashboard.json
@@ -155,4 +174,3 @@
     state: present
     path: /opt/openconext/grafana/resource-dashboard.json
     validate_certs: false  # Remove before pushing to git
-  when: 1 == 2

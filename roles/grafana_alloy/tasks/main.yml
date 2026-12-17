@@ -62,6 +62,24 @@
     append: true
   when: "docker_host.ansible_facts.getent_group['docker'] is not none"
 
+- name: Allow alloy to read current /var/log files
+  ansible.posix.acl:
+    path: "/var/log"
+    entity: "alloy"
+    etype: user
+    permissions: rX
+    recursive: true
+    state: present
+
+- name: Allow alloy to read future /var/log files
+  ansible.posix.acl:
+    path: "/var/log"
+    entity: "alloy"
+    etype: user
+    permissions: rX
+    default: true
+    state: present
+
 - name: Enable and start Alloy
   ansible.builtin.systemd_service:
     name: alloy

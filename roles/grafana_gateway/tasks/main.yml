@@ -39,8 +39,9 @@
 #    memory: 256m
 #    memory_reservation: 96m
     ports: 
+      - "3101:3101"
+      - "4317:4317"
       - "12346:12346"
-      - "4318:4318"
     command:
       - run
       - --server.http.listen-addr=0.0.0.0:12345
@@ -60,7 +61,7 @@
         - CMD
         - /bin/bash
         - -c
-        - 'exec 3<>/dev/tcp/127.0.0.1/12346 && printf "GET /-/ready HTTP/1.0\r\n\r\n" >&3 && read -r status <&3 && [[ "$status" == *"200"* ]]'
+        - 'exec 3<>/dev/tcp/127.0.0.1/12345 && printf "GET /-/ready HTTP/1.0\r\n\r\n" >&3 && read -r status <&3 && [[ "$status" == *"200"* ]]'
       interval: "10s"
       timeout: "5s"
       retries: 3

@@ -61,6 +61,54 @@ prometheus.scrape "host" {
   scrape_timeout  = "10s"
 }
 
+
+// LOGS: read files visible inside the Alloy container, then push to Loki.
+local.file_match "logs" {
+  path_targets = [
+    {
+      __path__ = "/var/log/*",
+      job      = "logs",
+    },
+  ]
+}
+
+loki.source.file "logs" {
+  targets    = local.file_match.logs.targets
+  forward_to = [loki.write.proxy.receiver]
+}
+
+loki.write "proxy" {
+  endpoint {
+    url = "{{ loki_gateway }}"
+  }
+}
+
+// TRACES: receive OTLP from the app, then forward to Tempo over OTLP/gRPC.
+otelcol.receiver.otlp "app" {
+  grpc {
+    endpoint = "0.0.0.0:4317"
+  }
+
+  http {
+    endpoint = "0.0.0.0:4318"
+  }
+
+  output {
+    traces = [otelcol.exporter.otlp.tempo.input]
+  }
+}
+
+otelcol.exporter.otlp "tempo" {
+  client {
+    endpoint = "{{ tempo_gateway }}"
+
+    tls {
+      insecure = true
+    }
+  }
+}
+
+
 // Alloy self-monitoring
 
 prometheus.scrape "alloy" {
