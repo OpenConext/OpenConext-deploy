@@ -1,0 +1,128 @@
+---
+- name: "Create S3 buckets"
+  ansible.builtin.include_role:
+    name: "s3"
+    public: true
+  vars:
+    # unfortunately, ansible won't expand variable in regular yaml keys.
+    s3_buckets: >-
+      {{
+        {
+           access_dashboard_bucket_name: {
+             'public': true,
+             'users': {
+               access_dashboard_bucket_user: {'read': true, 'write': true}
+             }
+           }
+        }
+      }}
+
+- name: "Set access key"
+  ansible.builtin.set_fact:
+    access_dashboard_s3_storage:
+      key: "{{ s3_user_keys[access_dashboard_bucket_user].access_key_id }}"
+      secret: "{{ s3_user_keys[access_dashboard_bucket_user].secret_access_key }}"
+      bucket: "{{ access_dashboard_bucket_name }}"
+      url: "{{ s3_buckets_created[access_dashboard_bucket_name].url }}"
+
+
+
+- name: "Create directory to keep configfile"
+  ansible.builtin.file:
+    path: "/opt/openconext/access_dashboard"
+    state: "directory"
+    owner: "root"
+    group: "root"
+    mode: "0770"
+
+- name: "Copy Galera CA certificate"
+  ansible.builtin.copy:
+    src: "{{ inventory_dir }}/files/certs/galera/galera_ca.pem"
+    dest: "/opt/openconext/access_dashboard/"
+    owner: "root"
+    group: "root"
+    mode: "0644"
+
+- name: "Place the server configfiles"
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/opt/openconext/access_dashboard/{{ item }}"
+    owner: "root"
+    group: "root"
+    mode: "0600"
+  with_items:
+    - "logback.xml"
+    - "serverapplication.yml"
+  notify: "Restart access dashboard server"
+
+- name: "Place the gui configfiles"
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/opt/openconext/access_dashboard/{{ item }}"
+    owner: "root"
+    group: "root"
+    mode: "0600"
+  with_items:
+    - "apache_gui.conf"
+  notify: "Restart access dashboard gui"
+
+- name: "Create and start the access server container"
+  community.docker.docker_container:
+    name: "access_dashboard_server"
+    env:
+      TZ: "{{ timezone }}"
+    image: "ghcr.io/openconext/openconext-access/accessserver:{{ access_dashboard_version }}"
+    pull: true
+    restart_policy: "always"
+    state: "started"
+    networks:
+      - name: "loadbalancer"
+    mounts:
+      - source: "/opt/openconext/access_dashboard/serverapplication.yml"
+        target: "/application.yml"
+        type: "bind"
+        read_only: true
+      - source: "/opt/openconext/access_dashboard/logback.xml"
+        target: "/logback.xml"
+        type: "bind"
+        read_only: true
+      - source: "/opt/openconext/access_dashboard/galera_ca.pem"
+        target: "/db_ca.pem"
+        type: "bind"
+        read_only: true
+    command: "-Xmx512m --spring.config.location=./"
+    etc_hosts:
+      host.docker.internal: "host-gateway"
+  register: "access_dashboard_server_container"
+
+- name: "Create the access client container"
+  community.docker.docker_container:
+    name: "access_dashboard_gui"
+    image: "ghcr.io/openconext/openconext-access/accessclient:{{ access_dashboard_version }}"
+    pull: true
+    restart_policy: "always"
+    state: "started"
+    networks:
+      - name: "loadbalancer"
+    labels:
+      traefik.http.routers.accessclient.rule: "Host(`{{ access_dashboard_base_domain }}`)"
+      traefik.http.routers.accessclient.tls: "true"
+      traefik.enable: "true"
+    hostname: "access"
+    mounts:
+      - source: "/etc/localtime"
+        target: "/etc/localtime"
+        type: "bind"
+        read_only: true
+      - source: "/opt/openconext/access_dashboard/apache_gui.conf"
+        target: "/etc/apache2/sites-enabled/appconf.conf"
+        type: "bind"
+        read_only: true
+      - source: "/opt/openconext/common/favicon.ico"
+        target: "/var/www/favicon.ico"
+        type: "bind"
+        read_only: true
+    env:
+      S3_STORAGE_URL: "{{ access_dashboard_s3_storage.url }}"
+      S3_STORAGE_BUCKET: "{{ access_dashboard_s3_storage.bucket }}"
+  register: "access_dashboard_gui_container"

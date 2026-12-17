@@ -1,0 +1,99 @@
+---
+# goal:
+# get input like this:
+#
+# s3_buckets:
+#  "surfaccess-test2-test-bucket":
+#    public: true
+#    users:
+#      "test2-openconext":
+#        write: true
+#  "surfaccess--access-dashboard-images":
+#    public: true
+#    users:
+#      "test2-access-dashboard":
+#        write: true
+
+# and output like this:
+#
+# s3_user_keys = {
+#  "test2-openconext": {
+#    "access_key_id: "ABC...",
+#    "secret_access_key": "DEF...",
+#    "user": "test2-openconext",
+#    "principal": "arn:aws:iam::<ACCOUNT>:user/test2/test2-openconext1"
+#  },
+#  "test2-access-dashboard": {
+#    "access_key_id: "GHI...",
+#    "secret_access_key": "JKL...",
+#    "user": "test2-access-dashboard",
+#    "principal": "arn:aws:iam::<ACCOUNT>:user/test2/test2-access-dashboard"
+#  }
+# }
+#
+# s3_buckets_created:
+#   "surfaccess-test2-test-bucket":
+#     arn: "arn:aws:s3:::surfaccess-test2-test-bucket",
+#     url: "https://surfaccess-test2-test-bucket.objectstore.surf.nl/",
+#     created: true,   # newly created
+#     public: true
+#   "surfaccess-test2-access-dashboard-images":
+#     arn: "arn:aws:s3:::surfaccess-test2-access-dashboard-images",
+#     url: "https://ssurfaccess-test2-access-dashboard-images.objectstore.surf.nl/",
+#     created: false,   # bucket already existed
+#     public: true
+
+- name: "Validate S3 role inputs before making API calls"
+  ansible.builtin.include_tasks: "validate.yml"
+
+# extract users from the bucket structure
+- name: "Collect unique S3 users"
+  ansible.builtin.set_fact:
+    # noinspection UndefinedVariable  (OrchidE false positive)
+    s3_users: "{{ s3_buckets.values() | map(attribute='users') | map('list') | flatten | unique | sort }}"
+
+- name: "Manage S3 resources and access keys"
+  module_defaults:
+    amazon.aws.iam_user:
+      endpoint_url: "{{ s3_endpoint_url }}"
+      access_key: "{{ s3_admin_access_key }}"
+      secret_key: "{{ s3_admin_secret_key }}"
+      region: "{{ s3_region }}"
+    amazon.aws.iam_access_key_info:
+      endpoint_url: "{{ s3_endpoint_url }}"
+      access_key: "{{ s3_admin_access_key }}"
+      secret_key: "{{ s3_admin_secret_key }}"
+      region: "{{ s3_region }}"
+    amazon.aws.iam_access_key:
+      endpoint_url: "{{ s3_endpoint_url }}"
+      access_key: "{{ s3_admin_access_key }}"
+      secret_key: "{{ s3_admin_secret_key }}"
+      region: "{{ s3_region }}"
+    amazon.aws.s3_bucket:
+      endpoint_url: "{{ s3_endpoint_url }}"
+      access_key: "{{ s3_admin_access_key }}"
+      secret_key: "{{ s3_admin_secret_key }}"
+      region: "{{ s3_region }}"
+  block:
+    # create the users as defined in s3_users
+    - name: "Create users"
+      ansible.builtin.include_tasks: "users.yml"
+
+    # this is the main output from the users role:
+    # s3_user_keys = { "username1": {"user": "username1", "principal": "arn:aws:iam...", "access_key_id": "ABC...", "secret_access_key": "DEF..."}, ... }
+    # - ansible.builtin.debug:
+    #     var: "s3_user_keys"
+
+    - name: "Initialize output var"
+      ansible.builtin.set_fact:
+        s3_buckets_created: {}
+
+    - name: "Create buckets"
+      ansible.builtin.include_tasks: "buckets.yml"
+      vars:
+        bucket_name: "{{ item.key }}"
+        bucket_public: "{{ item.value.public }}"
+        bucket_users: "{{ item.value.users }}"
+      loop: "{{ s3_buckets | dict2items }}"
+      loop_control:
+        label: "{{ item.name }}"

@@ -1,0 +1,105 @@
+---
+# input is a bucket like this:
+#    bucket_name: "acc-random-bucket"
+#    bucket_public: true
+#    bucket_users:
+#          acc-openconext1:
+#            read: true
+#            write: true
+#          acc-openconext2:
+#            read: true
+
+####################################
+## Validate inputs
+####################################
+- name: "Validate inputs"
+  ansible.builtin.validate_argument_spec:
+    argument_spec:
+      bucket_name:
+        type: "str"
+        required: true
+      bucket_public:
+        type: "bool"
+        required: false
+        default: false
+      bucket_users:
+        type: "dict"
+        required: true
+
+- name: "Validate bucket_users entries"
+  ansible.builtin.validate_argument_spec:
+    argument_spec:
+      read: { type: "bool", required: false, default: true }
+      write: { type: "bool", required: false, default: false }
+    provided_arguments: "{{ item.value }}"
+  loop: "{{ bucket_users | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+
+
+####################################
+## Create new buckets
+####################################
+- name: "Build user to AWS S3 principal map"
+  ansible.builtin.set_fact:
+    s3_users_principals: >-
+      {{ bucket_users
+         | zip(bucket_users | map('regex_replace', '^', 'arn:aws:iam::' ~ s3_account_id ~ ':user/' ~ s3_env ~ '/'))
+         | community.general.dict }}
+
+# result:
+# s3_users_principals = { "username1": "arn:aws:iam:RGW123...:user/ENV/username1", ... }
+
+# temp var in which all defaults (read and write) are set.
+# somewhat complex jinja, but the main idea that we create a default with the first zip() and that
+# the combine() overwrites the defaults with values that have been set explicitly
+- name: "Normalize bucket_users such that defaults are present"
+  ansible.builtin.set_fact:
+    _s3_bucket_users: >-
+      {{ bucket_users | list
+           | zip([{'read': true, 'write': false}] * (bucket_users | length))
+           | community.general.dict
+           | combine(bucket_users, recursive=true) }}
+
+# select user principals with read and write permissions
+- name: "Build read and write user principal lists"
+  ansible.builtin.set_fact:
+    s3_bucket_users_read: >-
+      {{ _s3_bucket_users | dict2items
+         | selectattr('value.read')
+         | map(attribute='key')
+         | map('extract', s3_users_principals)
+         | list }}
+    s3_bucket_users_write: >-
+      {{ _s3_bucket_users | dict2items
+         | selectattr('value.write')
+         | map(attribute='key')
+         | map('extract', s3_users_principals)
+         | list }}
+
+# create the bucket
+- name: "Create bucket"
+  amazon.aws.s3_bucket:
+    name: "{{ bucket_name }}"
+    state: "present"
+    ceph: true
+    policy: "{{ lookup('ansible.builtin.template', 'bucket-policy.json.j2') }}"
+  vars:
+    _s3_bucket_arn: "arn:aws:s3:::{{ bucket_name }}"
+  delegate_to: "localhost"
+  register: "_s3_bucket_result"
+  run_once: true
+  become: false
+
+- name: "Add bucket details to s3_buckets_created"
+  ansible.builtin.set_fact:
+    s3_buckets_created: >-
+      {{ s3_buckets_created | combine({
+           bucket_name: {
+             'arn': 'arn:aws:s3:::' ~ bucket_name,
+             'url': s3_url_template | replace("%bucket%", bucket_name),
+             'created': _s3_bucket_result.changed | default(false),
+             'public': bucket_public
+           }
+         })
+      }}

@@ -59,14 +59,15 @@ spring:
     show-sql: false
   datasource:
     driver-class-name: "org.mariadb.jdbc.Driver"
-    url: "jdbc:mariadb://{{ access_dashboard.db.host }}/access_dashboard?autoReconnect=true&sslMode=trust"
+    url: "jdbc:mariadb://{{ access_dashboard.db.host }}/access_dashboard?sslMode=verify-ca&serverSslCert=/db_ca.pem&autoReconnect=true"
     username: "{{ access_dashboard.db.user }}"
     password: "{{ access_dashboard.db.secret }}"
   flyway:
     locations: "classpath:db/mysql/migration"
     fail-on-missing-locations: true
   mail:
-    host: "{{ smtp_server }}"
+    host: "{{ access_dashboard_smtp_server }}"
+    port: "{{ access_dashboard_smtp_port }}"
 
 oidcng:
   discovery-url: "{{ access_dashboard.oidcng.discovery_url }}"
@@ -92,8 +93,8 @@ lifecycle:
 
 # Used by the Invite server to fetch the menu model of a user it has authenticated
 menu:
-  user: invite
-  password: "{{ access_dashboard_invite_secret }}"
+  user: "invite"
+  password: "{{ access_dashboard_menu_invite_secret }}"
 
 jira:
   enabled: {{ access_dashboard.jira.enabled }}
@@ -221,10 +222,10 @@ statistics:
   password: "{{ stats_access_dashboard_api_password }}"
 
 s3storage:
-  url: "{{ access_dashboard.s3_storage.url }}"
-  key: "{{ access_dashboard.s3_storage.key }}"
-  secret: "{{ access_dashboard.s3_storage.secret }}"
-  bucket: "{{ access_dashboard.s3_storage.bucket }}"
+  url: "{{ access_dashboard_s3_storage.url }}"
+  key: "{{ access_dashboard_s3_storage.key }}"
+  secret: "{{ access_dashboard_s3_storage.secret }}"
+  bucket: "{{ access_dashboard_s3_storage.bucket }}"
 
 ohdear:
   apiKey: "{{ access_dashboard_ohdear_apikey }}"
