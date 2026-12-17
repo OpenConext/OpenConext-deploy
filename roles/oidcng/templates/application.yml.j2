@@ -109,7 +109,7 @@ proxied-token-introspection:
       # Must be exactly the same as the iss claim in the access tokens, including a trailing slash
     - issuer: https://as.example.org
       # The public keys used to verify the signature of the access tokens
-      jwks-uri: https://as.example.org/jwks
+      jwks-uri: https://connect.test2.surfconext.nl/oidc/certs
       introspection-uri: https://as.example.org/introspect
       # The credentials of this oidcng instance at the trusted Authorization Server
       client-id: {{ proxied_token_introspection_client }}
