@@ -228,6 +228,8 @@ oidcng:
   consent_enabled: false
   token_api_enabled: false
   environment: OpenConext
+  proxied_token_introspection_client: oidcng
+  proxied_token_introspection_secret: {{ oidcng_proxied_token_introspection_secret }}
 
 oidcng_logback_email: false
 oidcng_saml_sp_entityid: https://connect.{{ base_domain }}

@@ -65,6 +65,8 @@ features:
   consent-enabled: {{ oidcng.consent_enabled }}
   # Do we allow for Device Authorization flow
   oidcng_device_flow: {{ oidcng_device_flow }}
+  # Do we forward introspection requests for tokens issued by other, trusted Authorization Servers (AARC-G052)
+  proxied-token-introspection: {{ oidcng_proxied_token_introspection }}
 
 sp:
   entity_id: {{ oidcng_saml_sp_entityid }}
@@ -100,6 +102,18 @@ eduid:
   uri: "https://login.{{ myconext_base_domain }}/myconext/api/attribute-manipulation"
   enabled: {{ oidcng.eduid_attribute_manipulation_enabled }}
 
+# The Authorization Servers we trust for proxied token introspection, see https://doi.org/10.5281/zenodo.10205863
+# Only used if features.proxied-token-introspection is true
+proxied-token-introspection:
+  trusted-authorization-servers:
+      # Must be exactly the same as the iss claim in the access tokens, including a trailing slash
+    - issuer: https://as.example.org
+      # The public keys used to verify the signature of the access tokens
+      jwks-uri: https://as.example.org/jwks
+      introspection-uri: https://as.example.org/introspect
+      # The credentials of this oidcng instance at the trusted Authorization Server
+      client-id: {{ proxied_token_introspection_client }}
+      secret: {{ proxied_token_introspection_secret }}
 
 management:
   health:
