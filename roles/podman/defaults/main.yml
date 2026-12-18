@@ -8,18 +8,17 @@ podman_traefik_conf: "file" # file for conffiles per container, socket for mount
 podman_traefik_version: latest # overwrite with specific version in group or host vars
 
 podman_traefik_volumes:
-  - "{{ item.traefik_homedir }}/{{ item.traefik_container }}/config/traefik.yaml:/etc/traefik/traefik.yaml:ro,Z"
-  - "{{ item.traefik_homedir }}/{{ item.traefik_container }}/config/dynamic:/etc/traefik/dynamic:ro,Z"
+  - "{{ podman_traefik_homedir }}/{{ podman_traefik_container }}/config/traefik.yaml:/etc/traefik/traefik.yaml:ro,Z"
+  - "{{ podman_traefik_homedir }}/{{ podman_traefik_container }}/config/dynamic:/etc/traefik/dynamic:ro,Z"
 
-podman_traefik_instances:
-  - traefik_user: traefik
-    traefik_group: traefik
-    traefik_uid: 2000
-    traefik_gid: 2000
-    traefik_published_ports: 8080:8080
-    traefik_networks: loadbalancer
-    traefik_container: traefik
-    traefik_homedir: "/home/traefik"
+podman_traefik_user: traefik
+podman_traefik_group: traefik
+podman_traefik_uid: 2000
+podman_traefik_gid: 2000
+podman_traefik_published_ports: 8080:8080
+podman_traefik_networks: loadbalancer
+podman_traefik_container: traefik
+podman_traefik_homedir: "/home/traefik"
 
 # podman_instances:
 #   - container_user: traefik
@@ -41,7 +40,7 @@ podman_instances:
     container_networks: nginx
     container_image: nginx
     container_version: latest
-    container_homedir: "{{ podman_container_root_dir }}/{{ container_name }}"
+    container_homedir: "{{ podman_container_root_dir }}/example"
     container_port: 80
     container_publish_port: 8081 # todo check for port already in use
     container_publish_ip: "{{ podman_default_container_publish_ip }}"

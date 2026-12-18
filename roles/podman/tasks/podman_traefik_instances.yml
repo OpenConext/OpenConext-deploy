@@ -1,16 +1,16 @@
 ---
 - name: Add traefik group
   ansible.builtin.group:
-    name: "{{ item.traefik_group }}"
-    gid: "{{ item.traefik_gid }}"
+    name: "{{ podman_traefik_group }}"
+    gid: "{{ podman_traefik_gid }}"
 
 - name: Add traefik user
   ansible.builtin.user:
-    name: "{{ item.traefik_user }}"
-    uid: "{{ item.traefik_uid }}"
-    group: "{{ item.traefik_group }}"
+    name: "{{ podman_traefik_user }}"
+    uid: "{{ podman_traefik_uid }}"
+    group: "{{ podman_traefik_group }}"
     create_home: true
-    home: "{{ item.traefik_homedir }}"
+    home: "{{ traefik_homedir }}"
 
 - name: Enable lingering to for traefik user
   # This fixes Failed to connect to bus: No such file or directory
@@ -18,41 +18,41 @@
     argv:
       - /usr/bin/loginctl
       - enable-linger
-      - "{{ item.traefik_user }}"
-    creates: "/var/lib/systemd/linger/{{ item.traefik_user }}"
+      - "{{ podman_traefik_user }}"
+    creates: "/var/lib/systemd/linger/{{ podman_traefik_user }}"
 
 - name: Fix failed to connect to bus in ssh sessions
   ansible.builtin.blockinfile:
-    path: "{{ item.traefik_homedir }}/.bashrc"
+    path: "{{ traefik_homedir }}/.bashrc"
     block: |
       export XDG_RUNTIME_DIR=/run/user/$(id -u)
       export DBUS_SESSION_BUS_ADDRESS=unix:path=$XDG_RUNTIME_DIR/bus
 
 - name: Create containers and network
-  become_user: "{{ item.traefik_user }}"
+  become_user: "{{ podman_traefik_user }}"
   become: true
   block:
 
   - name: Create the traefik configuration file root directory
     ansible.builtin.file:
       state: directory
-      path: "{{ item.traefik_homedir }}/{{ item.traefik_container }}"
-      owner: "{{ item.traefik_user }}"
+      path: "{{ traefik_homedir }}/{{ traefik_container }}"
+      owner: "{{ podman_traefik_user }}"
       mode: "0755"
     # add notify container reload
 
   - name: Create the traefik configuration file directory
     ansible.builtin.file:
       state: directory
-      path: "{{ item.traefik_homedir }}/{{ item.traefik_container }}/config"
-      owner: "{{ item.traefik_user }}"
+      path: "{{ traefik_homedir }}/{{ traefik_container }}/config"
+      owner: "{{ podman_traefik_user }}"
       mode: "0755"
     # add notify container reload
 
   - name: Place the traefik configuration file
     ansible.builtin.template:
       src: traefik.yaml.j2
-      dest: "{{ item.traefik_homedir }}/{{ item.traefik_container }}/config/traefik.yaml"
+      dest: "{{ traefik_homedir }}/{{ traefik_container }}/config/traefik.yaml"
       mode: "0640"
 
   - name: File based configuration
@@ -62,7 +62,7 @@
     - name: Place the dynamic configuration directory
       ansible.builtin.file:
         state: directory
-        path: "{{ item.traefik_homedir }}/{{ item.traefik_container }}/config/dynamic"
+        path: "{{ traefik_homedir }}/{{ traefik_container }}/config/dynamic"
         mode: "0750"
 
   - name: Socket based configuration
@@ -78,18 +78,18 @@
       - name: "Mount socket by changing the volumes var"
         ansible.builtin.set_fact:
           podman_traefik_volumes:
-            - "{{ item.traefik_homedir }}/{{ item.traefik_container }}/config/traefik.yaml:/etc/traefik/traefik.yaml:ro,Z"
+            - "{{ traefik_homedir }}/{{ traefik_container }}/config/traefik.yaml:/etc/traefik/traefik.yaml:ro,Z"
             - "%t/podman/podman.sock:/var/run/docker.sock:ro,Z"
 
   - name: Create the Traefik loadbalancer network
     containers.podman.podman_network:
       state: quadlet
-      name: "{{ item.traefik_networks }}"
+      name: "{{ podman_traefik_networks }}"
 
   - name: Deploy the traefik container quadlet
     containers.podman.podman_container:
-      name: "{{ item.traefik_container }}"
-      published_ports: "{{item.traefik_published_ports }}"
+      name: "{{ traefik_container }}"
+      published_ports: "{{podman_traefik_published_ports }}"
       state: quadlet
       image: "docker.io/library/traefik:{{ podman_traefik_version }}"
       pull: always
@@ -105,12 +105,12 @@
 
   - name: Run the container service
     ansible.builtin.systemd_service:
-      name: "{{ item.traefik_container }}"
+      name: "{{ traefik_container }}"
       state: started
       scope: user
       daemon_reload: true
     # environment:
-    #   XDG_RUNTIME_DIR: "/run/user/{{ item.traefik_uid }}"
+    #   XDG_RUNTIME_DIR: "/run/user/{{ podman_traefik_uid }}"
     become: true
     become_user: traefik
     environment:
@@ -118,9 +118,9 @@
       DBUS_SESSION_BUS_ADDRESS: "unix:path=/run/user/2000/bus" # make uid dynanic
 
 - name: Gather facts on the traefik container
-  become_user: "{{ item.traefik_user }}"
+  become_user: "{{ podman_traefik_user }}"
   containers.podman.podman_container_info:
-    name: "{{ item.traefik_container }}"
+    name: "{{ traefik_container }}"
   register: result
 
 - name: Traefik container debug info
