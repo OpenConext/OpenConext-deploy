@@ -7,5 +7,5 @@
     owner: "root"
     group: "root"
   with_items:
-    - "cluster_server.cnf"
+    - "standalone_server.cnf"
     - "mysql-clients.cnf"
