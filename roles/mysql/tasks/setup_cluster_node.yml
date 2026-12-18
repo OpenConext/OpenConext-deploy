@@ -129,7 +129,7 @@
     owner: "root"
     group: "root"
   with_items:
-    - "server.cnf"
+    - "cluster_server.cnf"
     - "mysql-clients.cnf"
 
 - name: "Place the plugin config file"
@@ -140,6 +140,6 @@
     owner: "root"
     group: "root"
 
-- name: "Reload systemd config with new TimeoutStartSec value"
+- name: "Reload systemd config with new TimeoutStartSec value" # todo: waar wordt systemd aangepast?
   ansible.builtin.systemd:
     daemon_reload: "yes"
