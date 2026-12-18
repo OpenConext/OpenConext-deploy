@@ -5,7 +5,7 @@ podman_default_container_publish_ip: "127.0.0.1"
 
 podman_traefik_conf: "file" # file for conffiles per container, socket for mounting and reading the podman socket
 
-podman_traefik_version: 3.7.13
+podman_traefik_version: latest # overwrite with specific version in group or host vars
 
 podman_traefik_volumes:
   - "{{ item.traefik_homedir }}/{{ item.traefik_container }}/config/traefik.yaml:/etc/traefik/traefik.yaml:ro,Z"
