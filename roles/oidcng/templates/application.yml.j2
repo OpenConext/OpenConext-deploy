@@ -108,10 +108,10 @@ eduid:
 proxied-token-introspection:
   trusted-authorization-servers:
       # Must be exactly the same as the iss claim in the access tokens, including a trailing slash
-    - issuer: https://as.example.org
+    - issuer: https://oidc-playground.{{ base_domain }}/oidc/api/mock-as
       # The public keys used to verify the signature of the access tokens
-      jwks-uri: https://connect.test2.surfconext.nl/oidc/certs
-      introspection-uri: https://as.example.org/introspect
+      jwks-uri: https://oidc-playground.{{ base_domain }}/oidc/api/mock-as/jwks
+      introspection-uri: https://oidc-playground.{{ base_domain }}/oidc/api/mock-as/introspect
       # The credentials of this oidcng instance at the trusted Authorization Server
       client-id: {{ oidcng.proxied_token_introspection_client }}
       secret: "{{ oidcng.proxied_token_introspection_secret }}"
