@@ -2,6 +2,9 @@
 - name: "Base mysql setup"
   ansible.builtin.include_tasks: "base_setup.yml"
 
+- name: "Deploy mysql keys and certificates"
+  ansible.builtin.include_tasks: "setup_ssl.yml"
+
 - name: "Install standalone nodes"
   ansible.builtin.include_tasks: "setup_standalone_node.yml"
   when:

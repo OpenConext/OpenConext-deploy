@@ -41,3 +41,8 @@ Support
 
 * You can ask questions on the [OpenConext mailing list](https://openconext.org/get-involved/mailing-lists/)
 * Or you can join our [Slack Workspace](https://edu.nl/ocslk)
+
+Todo
+--------------
+
+- [ ] Keys and certificates directory has galera in the path name but we also want to use the same tasks for mysql standalone ssl option, rename to something with mysql or mariadb
