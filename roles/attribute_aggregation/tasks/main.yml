@@ -83,11 +83,13 @@
   notify: "Restart attribute-aggregationserver"
   register: "aa_servercontainer"
 
+# TODO: fix this: build separate container with fixed version that can be tagged correctly.
+# see https://github.com/OpenConext/OpenConext-attribute-aggregation/issues/162
 - name: Create the gui link container
   community.docker.docker_container:
     name: "aalink"
     image: "ghcr.io/openconext/openconext-basecontainers/apache2-shibboleth:latest"
-    pull: true
+    pull: "always"
     restart_policy: "always"
     state: "started"
     networks: "{{ aa_docker_networks }}"
