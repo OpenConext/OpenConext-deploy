@@ -2,7 +2,7 @@
 - name: "Put mariadb config files"
   ansible.builtin.template:
     src: "{{ item }}.j2"
-    dest: "/etc/my.cnf.d/{{ item }}"
+    dest: "/etc/my.cnf.d/{{ item.split('_') | last }}" # todo: remve standalone_ not super pretty
     mode: "0664"
     owner: "root"
     group: "root"
