@@ -1,0 +1,6 @@
+---
+timescaledb_db: timescaledb
+timescaledb_user: timecaledb
+timescaledb_image: timescale/timescaledb:latest-pg17
+
+# postgres_password: "secret"

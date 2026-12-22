@@ -1,0 +1,53 @@
+---
+- name: Create required dir
+  ansible.builtin.file:
+    path: "/data/timescaledb"
+    state: directory
+    owner: root
+    group: root
+    mode: "0640"
+
+- name: Start TimescaleDB container
+  community.docker.docker_container:
+    name: timescaledb
+    image: "{{ timescaledb_image }}"
+    state: started
+    restart_policy: unless-stopped
+    pull: missing
+    env:
+      POSTGRES_DB: "{{ timescaledb_db }}"
+      POSTGRES_USER: "{{ timescaledb_user }}"
+      POSTGRES_PASSWORD: "{{ timescaledb_password }}"
+    published_ports:
+      - "127.0.0.1:5432:5432"
+    mounts:
+      - source: "/data/timescaledb"
+        target: "/var/lib/postgresql/data"
+        type: "bind"
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - "pg_isready -U {{ timescaledb_user }} -d {{ timescaledb_db }}"
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+- name: Wait for PostgreSQL to accept connections
+  ansible.builtin.command: "docker exec timescaledb pg_isready -U {{ timescaledb_user }} -d {{ timescaledb_db }}"
+  register: timescaledb_ready
+  retries: 30
+  delay: 2
+  until: timescaledb_ready.rc == 0
+  changed_when: false
+
+- name: Enable TimescaleDB extension
+  ansible.builtin.command: >
+    docker exec -i timescaledb psql -U {{ timescaledb_user }} -d {{ timescaledb_db }} -tAc
+    SELECT 1 FROM pg_extension WHERE extname = 'timescaledb';
+  register: timescaledb_extension_check
+  changed_when: timescaledb_extension_check.stdout | trim != "1"
+
+- name: Create extension if missing
+  ansible.builtin.command: "docker exec -i timescaledb psql -U {{ timescaledb_user }} -d {{ timescaledb_db }} -c 'CREATE EXTENSION IF NOT EXISTS timescaledb;'"
+  changed_when: false
+  when: timescaledb_extension_check.stdout | trim != "1"
