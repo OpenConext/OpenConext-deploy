@@ -39,6 +39,7 @@
     user_name: "{{ item }}"
   loop: "{{ s3_users }}"
   delegate_to: "localhost"
+  become: false
   register: "s3_access_key_info"
 
 
@@ -106,6 +107,7 @@
     user_name: "{{ item }}"
     state: "present"
   delegate_to: "localhost"
+  become: false
   # if user has no access key in local file OR keyid from local file doesn't exist in S3 service
   when: >
     item not in s3_users_host_secrets['dict']
