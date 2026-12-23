@@ -120,8 +120,8 @@ proxied-token-introspection:
       jwks-uri: https://proxy.acc.myaccessid.org/OIDC/jwks
       introspection-uri: https://proxy.acc.myaccessid.org/OIDC/introspect
       # The credentials of this oidcng instance at the trusted Authorization Server
-      client-id: {{ oidcng.oidcng_proxied_token_introspection_myaccessid_client }}
-      secret: "{{ oidcng.oidcng_proxied_token_introspection_myaccessid_secret }}"
+      client-id: {{ oidcng.proxied_token_introspection_myaccessid_client }}
+      secret: "{{ oidcng.proxied_token_introspection_myaccessid_secret }}"
 {% endif %}
 
 management:
