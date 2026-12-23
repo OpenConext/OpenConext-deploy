@@ -113,8 +113,15 @@ proxied-token-introspection:
       jwks-uri: https://oidc-playground.{{ base_domain }}/oidc/api/mock-as/jwks
       introspection-uri: https://oidc-playground.{{ base_domain }}/oidc/api/mock-as/introspect
       # The credentials of this oidcng instance at the trusted Authorization Server
-      client-id: {{ oidcng.proxied_token_introspection_client }}
-      secret: "{{ oidcng.proxied_token_introspection_secret }}"
+      client-id: {{ oidcng.proxied_token_introspection_playground_client }}
+      secret: "{{ oidcng.proxied_token_introspection_playground_secret }}"
+    - issuer: https://proxy.acc.myaccessid.org/
+      # The public keys used to verify the signature of the access tokens
+      jwks-uri: https://proxy.acc.myaccessid.org/OIDC/jwks
+      introspection-uri: https://proxy.acc.myaccessid.org/OIDC/introspect
+      # The credentials of this oidcng instance at the trusted Authorization Server
+      client-id: {{ oidcng.oidcng_proxied_token_introspection_myaccessid_client }}
+      secret: "{{ oidcng.oidcng_proxied_token_introspection_myaccessid_secret }}"
 {% endif %}
 
 management:

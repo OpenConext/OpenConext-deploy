@@ -50,8 +50,8 @@ features:
 # Configure oidcng with the values of GET /oidc/api/mock-as/config. The issuer must be reachable by oidcng.
 mock_as:
   issuer: "https://oidc-playground.{{ base_domain }}/oidc/api/mock-as"
-  client_id: {{ oidcng.proxied_token_introspection_client }}
-  secret: "{{ oidcng.proxied_token_introspection_secret }}"
+  client_id: {{ oidcng.proxied_token_introspection_playground_client }}
+  secret: "{{ oidcng.proxied_token_introspection_playground_secret }}"
 
 gui:
   disclaimer:
