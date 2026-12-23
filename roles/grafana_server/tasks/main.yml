@@ -94,7 +94,7 @@
   community.docker.docker_container:
     name: grafana
     image: "grafana/grafana:{{ grafana_version }}"
-    state: started
+    state: healthy
     restart_policy: unless-stopped
     user: "472:472"
 #    memory: 2048m
@@ -139,7 +139,7 @@
       #traefik.http.routers.grafana.tls: "true"
       traefik.http.services.grafana.loadbalancer.server.port: "3000"
 
-- name: Add datasource {{ item }}
+- name: Add datasource {{ item.name }}
   community.grafana.grafana_datasource:
     grafana_url: "http://rocky4:3000"
     #grafana_url: "https://grafana.{{ env }}.surfconext.nl"
@@ -158,19 +158,27 @@
     - name: Loki
       url: "http://loki:3100"
 
-- name: Place grafana dashboard file
+- name: Place grafana dashboard files
   ansible.builtin.copy:
-    src: "files/resource-dashboard.json"
-    dest: /opt/openconext/grafana/resource-dashboard.json
+    src: "{{ item }}"
+    dest: "/opt/openconext/grafana/"
     owner: grafana
     group: grafana
+    mode: "0640"
+  register: dashboard_files
+  with_items: "{{ query('ansible.builtin.fileglob', inventory_dir ~ '/files/grafana_dashboards/*') }}"
 
-- name: Import Grafana dashboard
+- name: debug
+  debug:
+    msg: "{{ dashboard_files }}"
+
+- name: Import Grafana dashboards
   community.grafana.grafana_dashboard:
     grafana_url: "http://rocky4:3000"
     #grafana_url: "https://grafana.{{ env }}.surfconext.nl"
     grafana_user: admin
     grafana_password: "{{ grafana_admin_password }}"
     state: present
-    path: /opt/openconext/grafana/resource-dashboard.json
+    path: "{{ item.dest }}"
     validate_certs: false  # Remove before pushing to git
+  with_items: "{{ dashboard_files.results }}"

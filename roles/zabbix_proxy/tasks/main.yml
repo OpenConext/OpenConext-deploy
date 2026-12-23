@@ -56,8 +56,7 @@
       ZBX_HOSTNAME: "{{ ansible_fqdn }}"
       ZBX_SERVER_HOST: "{{ zabbix_server }}"
       ZBX_PROXYMODE: "0"
-      ZBX_TLSCONNECT: "psk"
-      ZBX_TLSACCEPT: "psk"
+      ZBX_TLSCONNECT: "PSK"
       ZBX_TLSPSKIDENTITY: "{{ zabbix_identity }}"
       ZBX_TLSPSKFILE: "surfautoreg.psk"
 
@@ -66,8 +65,8 @@
     proxy_name: "{{ ansible_fqdn }}"
     operating_mode: active
     state: present
-    tls_connect: PSK
-    tls_accept: PSK
+    #tls_connect: ""
+    tls_accept: "PSK"
     tls_psk_identity: "SURF Zabbix autoregistration"
     tls_psk: "{{ zabbix_psk }}"
   become: false
