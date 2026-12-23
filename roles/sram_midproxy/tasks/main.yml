@@ -59,7 +59,7 @@
   community.docker.docker_container:
     name: sram-midproxy
     image: "{{ sram_midproxy_satosa_image }}"
-    pull: never
+    # pull: never
     restart_policy: "always"
     state: started
     restart: "{{ satosa_image is changed }}"
