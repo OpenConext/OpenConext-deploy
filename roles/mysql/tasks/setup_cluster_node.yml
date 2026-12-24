@@ -1,0 +1,79 @@
+---
+- name: "Disable redirects of traffic when VPN gateway is unreachable"
+  ansible.posix.sysctl:
+    name: "net.ipv4.conf.all.accept_redirects"
+    value: "0"
+    state: "present"
+    ignoreerrors: "yes"
+
+- name: "Lower swappiness"
+  ansible.posix.sysctl:
+    name: "vm.swappiness"
+    value: "10"
+    state: "present"
+    ignoreerrors: "yes"
+
+- name: "Install required packages for Galera"
+  ansible.builtin.package:
+    name:
+      - "galera-4"
+      - "MariaDB-backup"
+      - "socat"
+    state: "present"
+
+- name: "Create mysqltmp directory"
+  ansible.builtin.file:
+    dest: "/var/lib/mysqltemp"
+    state: "directory"
+    owner: "mysql"
+    group: "mysql"
+    mode: "0770"
+
+- name: "Create mysqlusers group"
+  ansible.builtin.group:
+    name: "mysqlusers"
+    state: "present"
+
+- name: "Check if this is a new installation or not"
+  ansible.builtin.stat:
+    path: "/etc/pki/mysql/{{ galera_sst_crt_name }}"
+  register: "mariadb_new_installation"
+
+- name: "Create state transfer key"
+  ansible.builtin.shell: >
+    awk 'FNR==1{print ""}1' /etc/pki/mysql/{{ galera_server_key_name }}
+    /etc/pki/mysql/{{ galera_server_crt_name }} >
+    /etc/pki/mysql/{{ galera_sst_crt_name }}
+  args:
+    creates: "/etc/pki/mysql/{{ galera_sst_crt_name }}"
+  when: "galera_ssl | bool"
+
+- name: "Chmod and chown state transfer key"
+  ansible.builtin.file:
+    path: "/etc/pki/mysql/{{ galera_sst_crt_name }}"
+    mode: "0400"
+    owner: "mysql"
+  when: "galera_ssl | bool"
+
+- name: "Put mariadb config files"
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/my.cnf.d/{{ item.split('_') | last }}" # todo: remve cluster_ not super pretty
+    mode: "0664"
+    owner: "root"
+    group: "root"
+  with_items:
+    - "cluster_server.cnf"
+    - "mysql-clients.cnf"
+
+- name: "Place the plugin config file"
+  ansible.builtin.copy:
+    src: "plugins.cnf"
+    dest: "/etc/my.cnf.d/plugins.cnf"
+    mode: "0664"
+    owner: "root"
+    group: "root"
+
+- name: "Reload systemd config with new TimeoutStartSec value" # todo: waar wordt systemd aangepast?
+  ansible.builtin.systemd:
+    daemon_reload: "yes"
