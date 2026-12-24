@@ -40,6 +40,8 @@ galera_sst_crt_name: "galera_sst.pem"
 galera_gmcast_segment: 1
 galera_handler_restart: true
 
+mysql_innodb_data_file_path: "ibdata1:32M:autoextend"
+
 # Install memcached on the cluster nodes
 memcached_cluster: false
 login_unix_socket: >-
