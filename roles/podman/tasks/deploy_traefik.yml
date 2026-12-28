@@ -28,7 +28,7 @@
       export XDG_RUNTIME_DIR=/run/user/$(id -u)
       export DBUS_SESSION_BUS_ADDRESS=unix:path=$XDG_RUNTIME_DIR/bus
 
-- name: Create containers and network
+- name: Create containers and network as the traefik user
   become_user: "{{ podman_traefik_user }}"
   become: true
   block:
@@ -39,7 +39,27 @@
       path: "{{ podman_traefik_homedir }}/{{ podman_traefik_container }}"
       owner: "{{ podman_traefik_user }}"
       mode: "0755"
-    # add notify container reload
+
+  - name: Create the traefik certificate file directory
+    ansible.builtin.file:
+      state: directory
+      path: "{{ podman_traefik_homedir }}/{{ podman_traefik_container }}/certs"
+      owner: "{{ podman_traefik_user }}"
+      mode: "0755"
+
+  - name: Create Traefik backend key
+    ansible.builtin.copy:
+      content: "{{ backend_tls_key }}"
+      dest: "{{ podman_traefik_homedir }}/{{ podman_traefik_container }}/certs/backend.key"
+      mode: "0600"
+      owner: root
+
+  - name: Create Traefik backend SSL certificate
+    ansible.builtin.copy:
+      src: "{{ inventory_dir }}/files/certs/backend.{{ base_domain }}.pem"
+      dest: "{{ podman_traefik_homedir }}/{{ podman_traefik_container }}/certs/backend.crt"
+      owner: root
+      mode: "0644"
 
   - name: Create the traefik configuration file directory
     ansible.builtin.file:
@@ -47,13 +67,15 @@
       path: "{{ podman_traefik_homedir }}/{{ podman_traefik_container }}/config"
       owner: "{{ podman_traefik_user }}"
       mode: "0755"
-    # add notify container reload
 
-  - name: Place the traefik configuration file
+  - name: Place the traefik configuration files
     ansible.builtin.template:
-      src: traefik.yaml.j2
-      dest: "{{ podman_traefik_homedir }}/{{ podman_traefik_container }}/config/traefik.yaml"
+      src: "{{ item }}.j2"
+      dest: "{{ podman_traefik_homedir }}/{{ podman_traefik_container }}/config/{{ item }}"
       mode: "0640"
+    loop:
+      - "traefik.yaml"
+      - "router.yaml"
 
   - name: File based configuration
     when: podman_traefik_conf == "file"
