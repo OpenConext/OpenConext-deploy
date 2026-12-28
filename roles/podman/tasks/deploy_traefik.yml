@@ -52,13 +52,11 @@
       content: "{{ backend_tls_key }}"
       dest: "{{ podman_traefik_homedir }}/{{ podman_traefik_container }}/certs/backend.key"
       mode: "0600"
-      owner: root
 
   - name: Create Traefik backend SSL certificate
     ansible.builtin.copy:
       src: "{{ inventory_dir }}/files/certs/backend.{{ base_domain }}.pem"
       dest: "{{ podman_traefik_homedir }}/{{ podman_traefik_container }}/certs/backend.crt"
-      owner: root
       mode: "0644"
 
   - name: Create the traefik configuration file directory
