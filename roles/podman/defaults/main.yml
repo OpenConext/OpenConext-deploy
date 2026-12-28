@@ -15,12 +15,12 @@ podman_traefik_user: traefik
 podman_traefik_group: traefik
 podman_traefik_uid: 2000
 podman_traefik_gid: 2000
-podman_traefik_publish_port: 8080
-podman_traefik_container_port: 80
+podman_traefik_publish_port: 8443
+podman_traefik_container_port: 443
 podman_traefik_networks: loadbalancer
 podman_traefik_container: traefik
 podman_traefik_homedir: "/home/traefik"
-podman_traefik_listenport: 8080 # todo same as publishport?
+podman_traefik_listenport: 8443 # todo same as publishport?
 
 # podman_instances:
 #   - container_user: traefik

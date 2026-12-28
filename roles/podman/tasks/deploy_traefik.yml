@@ -76,6 +76,7 @@
     loop:
       - "traefik.yaml"
       - "router.yaml"
+    # todo container restart notify
 
   - name: File based configuration
     when: podman_traefik_conf == "file"
