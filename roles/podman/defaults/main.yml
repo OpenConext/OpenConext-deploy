@@ -9,7 +9,7 @@ podman_traefik_version: latest # overwrite with specific version in group or hos
 
 podman_traefik_volumes:
   - "{{ podman_traefik_homedir }}/{{ podman_traefik_container }}/config/:/etc/traefik/:ro,Z"
-  - "{{ podman_traefik_homedir }}/{{ podman_traefik_container }}/config/certs/:/certs/:ro,Z"
+  - "{{ podman_traefik_homedir }}/{{ podman_traefik_container }}/certs/:/certs/:ro,Z"
 
 podman_traefik_user: traefik
 podman_traefik_group: traefik

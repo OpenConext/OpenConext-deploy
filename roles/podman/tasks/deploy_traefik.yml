@@ -101,7 +101,7 @@
         ansible.builtin.set_fact:
           podman_traefik_volumes:
             - "{{ podman_traefik_homedir }}/{{ podman_traefik_container }}/config/:/etc/traefik/:ro,Z"
-            - "{{ podman_traefik_homedir }}/{{ podman_traefik_container }}/config/certs/:/certs/:ro,Z"
+            - "{{ podman_traefik_homedir }}/{{ podman_traefik_container }}/certs/:/certs/:ro,Z"
             - "%t/podman/podman.sock:/var/run/docker.sock:ro,Z"
 
   - name: Create the Traefik loadbalancer network
