@@ -1,6 +1,6 @@
 entryPoints:
   web:
-    address: ":{% podman_traefik_listenport %}"
+    address: ":{{ podman_traefik_listenport }}"
 
 {% if podman_traefik_conf == "socket" %}
 providers:
