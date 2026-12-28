@@ -4,6 +4,17 @@
     name: prometheus
     uid: 5012
 
+- name: Create grafana group
+  ansible.builtin.group:
+    name: grafana
+    gid: 472
+
+- name: Create grafana user
+  ansible.builtin.user:
+    name: grafana
+    uid: 472
+    group: grafana
+
 - name: Create required directories for prometheus
   ansible.builtin.file:
     path: "{{ item }}"

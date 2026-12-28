@@ -1,10 +1,26 @@
 ---
+- name: Create application network
+  community.docker.docker_network:
+    name: "{{ grafana_network }}"
+    state: present
+
+- name: Create loki_tempo group
+  ansible.builtin.group:
+    name: loki_tempo
+    gid: 10001
+
+- name: Create loki_tempo user
+  ansible.builtin.user:
+    name: loki_tempo
+    uid: 10001
+    group: loki_tempo
+
 - name: Create required directories for tempo
   ansible.builtin.file:
     path: "{{ item }}"
     state: directory
-    owner: grafana
-    group: grafana
+    owner: loki_tempo
+    group: loki_tempo
     mode: "0755"
   with_items:
     - "/data/tempo"
@@ -14,8 +30,8 @@
   ansible.builtin.copy:
     src: "files/tempo.yaml"
     dest: "/opt/openconext/tempo/tempo.yaml"
-    owner: grafana
-    group: grafana
+    owner: loki_tempo
+    group: loki_tempo
 
 - name: Ensure Tempo is running
   community.docker.docker_container:
@@ -27,8 +43,8 @@
     user: "5011"
     ports:
       - "3200:3200" # tempo
-      - "4317:4317" # Tempo OTLP GRPC
-      - "4318:4318" # Tempo OTLP HTTP
+      - "4317:4319" # Tempo OTLP GRPC
+      - "4318:4320" # Tempo OTLP HTTP
     healthcheck:
       test: ["CMD", "/tempo", "--health"]
       interval: "30s"

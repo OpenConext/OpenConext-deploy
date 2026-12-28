@@ -52,7 +52,7 @@
 - name: Create db environment file
   ansible.builtin.template:
     src: "templates/.db_env.j2"
-    dest: "{{ grafana_db_env_file }}"
+    dest: "{{ grafana_server_db_env_file }}"
     owner: root
     group: root
     mode: "0600"
@@ -61,11 +61,11 @@
 - name: Start MariaDB
   community.docker.docker_container:
     name: grafana-mariadb
-    image: "mariadb:{{ mariadb_version }}"
+    image: "mariadb:{{ grafana_server_mariadb_version }}"
     state: started
     restart_policy: unless-stopped
-    memory: "{{ mariadb_memory }}"
-    env_file: "{{ grafana_db_env_file }}"
+    memory: "{{ grafana_server_mariadb_memory }}"
+    env_file: "{{ grafana_server_db_env_file }}"
     user: "5010:5010"
     command:
       - --character-set-server=utf8mb4
@@ -93,12 +93,10 @@
 - name: Start Grafana container
   community.docker.docker_container:
     name: grafana
-    image: "grafana/grafana:{{ grafana_version }}"
+    image: "grafana/grafana:{{ grafana_server_version }}"
     state: healthy
     restart_policy: unless-stopped
     user: "472:472"
-#    memory: 2048m
-#    memory_reservation: 512m
     networks:
       - name: "{{ grafana_network }}"
       - name: loadbalancer
@@ -115,36 +113,32 @@
       retries: 3
     env:
       GOMEMLIMIT: 420MiB
-      GF_SERVER_DOMAIN: "rocky4"
-      #GF_SERVER_DOMAIN: "grafanapoc.{{ env }}.surfconext.nl"
-      GF_SERVER_ROOT_URL: "https://rocky4"
-      #GF_SERVER_ROOT_URL: "https://grafana.{{ env }}.surfconext.nl"
+      GF_SERVER_DOMAIN: "{{ grafana_server_url }}"
+      GF_SERVER_ROOT_URL: "https://{{ grafana_server_url }}"
       GF_SERVER_ENFORCE_DOMAIN: "true"
       GF_DATABASE_TYPE: mysql
       GF_DATABASE_HOST: grafana-mariadb:3306
-      GF_DATABASE_NAME: "{{ grafana_database }}"
-      GF_DATABASE_USER: "{{ grafana_mysql_user }}"
-      GF_DATABASE_PASSWORD: "{{ grafana_mysql_password }}"
+      GF_DATABASE_NAME: "{{ grafana_server_database }}"
+      GF_DATABASE_USER: "{{ grafana_server_mysql_user }}"
+      GF_DATABASE_PASSWORD: "{{ grafana_server_mysql_password }}"
       GF_DATABASE_SSL_MODE: "disable"
       GF_DATABASE_MAX_OPEN_CONN: "20"
       GF_DATABASE_MAX_IDLE_CONN: "5"
       GF_SECURITY_ADMIN_USER: admin
-      GF_SECURITY_ADMIN_PASSWORD: "{{ grafana_admin_password }}"
+      GF_SECURITY_ADMIN_PASSWORD: "{{ grafana_server_admin_password }}"
     labels:
       traefik.enable: "true"
       traefik.docker.network: "loadbalancer"
-      traefik.http.routers.grafana.rule: "Host('rocky4')"
-      #traefik.http.routers.grafana.rule: "Host(`grafana.{{ env }}.surfconext.nl`)"
+      traefik.http.routers.grafana.rule: "Host('{{ grafana_server_url }}')"
       traefik.http.routers.grafana.tls: "false"
-      #traefik.http.routers.grafana.tls: "true"
+      # traefik.http.routers.grafana.tls: "true"
       traefik.http.services.grafana.loadbalancer.server.port: "3000"
 
-- name: Add datasource {{ item.name }}
+- name: Add datasources
   community.grafana.grafana_datasource:
-    grafana_url: "http://rocky4:3000"
-    #grafana_url: "https://grafana.{{ env }}.surfconext.nl"
+    grafana_url: "{{ grafana_server_url }}"
     grafana_user: admin
-    grafana_password: "{{ grafana_admin_password }}"
+    grafana_password: "{{ grafana_server_admin_password }}"
     name: "{{ item.name }}"
     ds_type: "{{ item.name | lower }}"
     ds_url: "{{ item.url }}"
@@ -165,20 +159,15 @@
     owner: grafana
     group: grafana
     mode: "0640"
-  register: dashboard_files
+  register: grafana_server_dashboard_files
   with_items: "{{ query('ansible.builtin.fileglob', inventory_dir ~ '/files/grafana_dashboards/*') }}"
-
-- name: debug
-  debug:
-    msg: "{{ dashboard_files }}"
 
 - name: Import Grafana dashboards
   community.grafana.grafana_dashboard:
-    grafana_url: "http://rocky4:3000"
-    #grafana_url: "https://grafana.{{ env }}.surfconext.nl"
+    grafana_url: "{{ grafana_server_url }}"
     grafana_user: admin
-    grafana_password: "{{ grafana_admin_password }}"
+    grafana_password: "{{ grafana_server_admin_password }}"
     state: present
     path: "{{ item.dest }}"
     validate_certs: false  # Remove before pushing to git
-  with_items: "{{ dashboard_files.results }}"
+  with_items: "{{ grafana_server_dashboard_files.results }}"

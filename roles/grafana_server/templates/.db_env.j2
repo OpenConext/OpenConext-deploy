@@ -5,9 +5,9 @@ DB_SERVER_PORT=3306
 # De MYSQL_*-namen zijn bewust aangehouden: de officiële mariadb-image
 # accepteert deze als alias, en de zabbix-server/zabbix-web images
 # (die alleen in een -mysql variant bestaan) verwachten exact deze namen.
-MYSQL_USER={{ grafana_mysql_user }}
-MYSQL_PASSWORD={{ grafana_mysql_password }}
-MYSQL_ROOT_PASSWORD={{ grafana_mysql_root_password }}
+MYSQL_USER={{ grafana_server_mysql_user }}
+MYSQL_PASSWORD={{ grafana_server_mysql_password }}
+MYSQL_ROOT_PASSWORD={{ grafana_server_mysql_root_password }}
 MYSQL_DATABASE=grafana
 
 TZ=Europe/Amsterdam

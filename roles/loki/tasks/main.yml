@@ -1,21 +1,37 @@
 ---
-- name: Create loki group
+- name: Create application network
+  community.docker.docker_network:
+    name: "{{ grafana_network }}"
+    state: present
+
+- name: Create grafana group
   ansible.builtin.group:
-    name: loki
+    name: grafana
+    gid: 472
+
+- name: Create grafana user
+  ansible.builtin.user:
+    name: grafana
+    uid: 472
+    group: grafana
+
+- name: Create loki_tempo group
+  ansible.builtin.group:
+    name: loki_tempo
     gid: 10001
 
-- name: Create loki user
+- name: Create loki_tempo user
   ansible.builtin.user:
-    name: loki
+    name: loki_tempo
     uid: 10001
-    group: loki
+    group: loki_tempo
 
 - name: Create required directories for grafana
   ansible.builtin.file:
     path: "{{ item }}"
     state: directory
-    owner: loki
-    group: loki
+    owner: loki_tempo
+    group: loki_tempo
     mode: "0755"
   with_items:
     - "/data/loki"
@@ -25,8 +41,8 @@
   ansible.builtin.copy:
     src: "files/loki.yaml"
     dest: "/opt/openconext/loki/loki.yaml"
-    owner: loki
-    group: loki
+    owner: loki_tempo
+    group: loki_tempo
 
 - name: Start Loki container
   community.docker.docker_container:
