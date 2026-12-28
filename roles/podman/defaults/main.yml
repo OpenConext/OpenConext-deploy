@@ -8,8 +8,7 @@ podman_traefik_conf: "file" # file for conffiles per container, socket for mount
 podman_traefik_version: latest # overwrite with specific version in group or host vars
 
 podman_traefik_volumes:
-  - "{{ podman_traefik_homedir }}/{{ podman_traefik_container }}/config/traefik.yaml:/etc/traefik/traefik.yaml:ro,Z"
-  - "{{ podman_traefik_homedir }}/{{ podman_traefik_container }}/config/dynamic:/etc/traefik/dynamic:ro,Z"
+  - "{{ podman_traefik_homedir }}/{{ podman_traefik_container }}/config/:/etc/traefik/:ro,Z"
 
 podman_traefik_user: traefik
 podman_traefik_group: traefik

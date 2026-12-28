@@ -57,6 +57,7 @@
     ansible.builtin.copy:
       src: "{{ inventory_dir }}/files/certs/backend.{{ base_domain }}.pem"
       dest: "{{ podman_traefik_homedir }}/{{ podman_traefik_container }}/certs/backend.crt"
+
       mode: "0644"
 
   - name: Create the traefik configuration file directory
@@ -99,7 +100,7 @@
       - name: "Mount socket by changing the volumes var"
         ansible.builtin.set_fact:
           podman_traefik_volumes:
-            - "{{ podman_traefik_homedir }}/{{ podman_traefik_container }}/config/traefik.yaml:/etc/traefik/traefik.yaml:ro,Z"
+            - "{{ podman_traefik_homedir }}/{{ podman_traefik_container }}/config/:/etc/traefik/:ro,Z"
             - "%t/podman/podman.sock:/var/run/docker.sock:ro,Z"
 
   - name: Create the Traefik loadbalancer network
