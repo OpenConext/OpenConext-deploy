@@ -74,18 +74,22 @@
       mode: "0640"
     loop:
       - "traefik.yaml"
-      - "router.yaml"
+
     # todo container restart notify
 
-  - name: File based configuration
-    when: podman_traefik_conf == "file"
-    block:
+  - name: Create the dynamic configuration directory for tls and if encessary file based vhost config
+    ansible.builtin.file:
+      state: directory
+      path: "{{ podman_traefik_homedir }}/{{ podman_traefik_container }}/config/dynamic"
+      mode: "0750"
 
-    - name: Place the dynamic configuration directory
-      ansible.builtin.file:
-        state: directory
-        path: "{{ podman_traefik_homedir }}/{{ podman_traefik_container }}/config/dynamic"
-        mode: "0750"
+  - name: Place the traefik dynamic configuration files
+    ansible.builtin.template:
+      src: "{{ item }}.j2"
+      dest: "{{ podman_traefik_homedir }}/{{ podman_traefik_container }}/config/dynamic/{{ item }}"
+      mode: "0640"
+    loop:
+      - "tls.yaml"
 
   - name: Socket based configuration
     when: podman_traefik_conf == "socket"
