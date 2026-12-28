@@ -127,7 +127,6 @@
   ansible.builtin.debug:
     var: result
     verbosity: 2
-  when: result
 
 
 
