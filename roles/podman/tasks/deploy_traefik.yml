@@ -89,7 +89,7 @@
   - name: Deploy the traefik container quadlet
     containers.podman.podman_container:
       name: "{{ podman_traefik_container }}"
-      published_ports: "{{ podman_traefik_published_ports }}"
+      publish: "{{ podman_traefik_publish_port }}:{{ podman_traefik_container_port }}"
       state: quadlet
       image: "docker.io/library/traefik:{{ podman_traefik_version }}"
       pull: always
