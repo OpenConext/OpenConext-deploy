@@ -5,6 +5,7 @@ http:
       entryPoints:
         - web
       service: {{ item.container_name }}
+      tls: {}
 
   services:
     {{ item.container_name }}:
