@@ -1,6 +1,6 @@
 entryPoints:
   web:
-    address: ":8080"
+    address: ":{% podman_traefik_listenport %}"
 
 {% if podman_traefik_conf == "socket" %}
 providers:
