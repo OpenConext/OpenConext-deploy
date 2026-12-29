@@ -73,7 +73,7 @@
   vars:
     ansible_connection: httpapi
     ansible_network_os: community.zabbix.zabbix
-    ansible_host: "rocky4"
+    ansible_host: "{{ zabbix_server }}"
     ansible_httpapi_port: 8080
     ansible_httpapi_use_ssl: false
     ansible_httpapi_validate_certs: false
