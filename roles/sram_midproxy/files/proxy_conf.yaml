@@ -30,7 +30,7 @@ LOGGING:
     stdout:
       class: logging.StreamHandler
       stream: "ext://sys.stdout"
-      level: INFO
+      level: DEBUG
       formatter: simple
     syslog:
       class: logging.handlers.SysLogHandler
@@ -59,16 +59,16 @@ LOGGING:
       formatter: simple
   loggers:
     satosa:
-      level: INFO
+      level: DEBUG
     saml2:
-      level: INFO
+      level: DEBUG
     oidcendpoint:
-      level: INFO
+      level: DEBUG
     pyop:
-      level: INFO
+      level: DEBUG
     oic:
-      level: INFO
+      level: DEBUG
   root:
-    level: INFO
+    level: DEBUG
     handlers:
       - stdout
