@@ -10,6 +10,7 @@ zabbix_mysql_root_password: "secret"
 zabbix_os: "ubuntu"
 zabbix_version: "8.0-latest"
 zabbix_db_env_file: "/opt/openconext/zabbix_mariadb/.db_env"
+zabbix_identity: "Zabbix default autoregistration"
 
 # Zabbix actions
 zabbix_actions:
@@ -32,3 +33,8 @@ zabbix_actions:
       - type: "link_to_template"
         templates:
           - "MariaDB by Zabbix agent active"
+
+# Zabbix Secrets
+# zabbix_api_user: "Admin"
+# zabbix_api_password: "secret"
+# zabbix_psk: ""

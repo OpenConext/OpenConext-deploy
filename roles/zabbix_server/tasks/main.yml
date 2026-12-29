@@ -180,8 +180,7 @@
       traefik.enable: "true"
       traefik.docker.network: "loadbalancer"
       traefik.http.routers.zabbix-web.tls: "true"
-      traefik.http.routers.zabbix-web.rule: "Host('rocky4`)"
-      #traefik.http.routers.zabbix-web.rule: "Host('zabbix.{{ env }}.surfconext.nl`)"
+      traefik.http.routers.zabbix-web.rule: "Host('zabbix.{{ env }}.surfconext.nl`)"
       traefik.http.services.grafana.loadbalancer.server.port: "8080"
     mounts:
       - source: "/opt/openconext/zabbix_web"
@@ -201,7 +200,7 @@
   vars:
     ansible_connection: httpapi
     ansible_network_os: community.zabbix.zabbix
-    ansible_host: "rocky4"
+    ansible_host: "{{ zabbix_server }}"
     ansible_httpapi_port: 8080
     ansible_httpapi_use_ssl: false
     ansible_httpapi_validate_certs: false
@@ -223,7 +222,7 @@
   vars:
     ansible_connection: httpapi
     ansible_network_os: community.zabbix.zabbix
-    ansible_host: "rocky4"
+    ansible_host: "{{ zabbix_server }}"
     ansible_httpapi_port: 8080
     ansible_httpapi_use_ssl: false
     ansible_httpapi_validate_certs: false
