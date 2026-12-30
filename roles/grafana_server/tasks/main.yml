@@ -130,8 +130,8 @@
       traefik.enable: "true"
       traefik.docker.network: "loadbalancer"
       traefik.http.routers.grafana.rule: "Host('{{ grafana_server_url }}')"
-      traefik.http.routers.grafana.tls: "false"
-      # traefik.http.routers.grafana.tls: "true"
+      # traefik.http.routers.grafana.tls: "false"
+      traefik.http.routers.grafana.tls: "true"
       traefik.http.services.grafana.loadbalancer.server.port: "3000"
 
 - name: Add datasources
