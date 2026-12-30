@@ -37,3 +37,16 @@
 
   # zet manual command sin readme
   #systemctl --user start myserver.service
+
+- name: Create script directory
+  ansible.builtin.file:
+    path: /opt/openconext/scripts
+    state: directory
+
+- name: Create show all containers script
+  ansible.builtin.template:
+    dest: /opt/openconext/scripts/showallcontainers.sh
+    src: showallcontainers.sh.j2
+    owner: root
+    group: root
+    mode: "0500"
