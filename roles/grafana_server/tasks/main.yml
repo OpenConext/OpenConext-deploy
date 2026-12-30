@@ -104,8 +104,6 @@
       - source: "/data/grafana"
         target: "/var/lib/grafana"
         type: "bind"
-    ports:
-      - "3000:3000"
     healthcheck:
       test: ["CMD-SHELL", "curl --fail --silent http://localhost:3000/api/health || exit 1"]
       interval: "10s"
