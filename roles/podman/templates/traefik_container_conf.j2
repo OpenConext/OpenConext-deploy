@@ -1,0 +1,14 @@
+http:
+  routers:
+    {{ item.container_name }}:
+      rule: "Host(`{{ item.container_vhost_name }}`)"
+      entryPoints:
+        - web
+      service: {{ item.container_name }}
+      tls: {}
+
+  services:
+    {{ item.container_name }}:
+      loadBalancer:
+        servers:
+          - url: "http://{{ item.container_publish_ip }}:{{ item.container_publish_port }}"

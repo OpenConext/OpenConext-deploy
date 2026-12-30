@@ -1,0 +1,52 @@
+---
+# tasks file for podman
+
+# config file
+# router file
+# key
+# traefikless network
+
+- name: Message for non redhat family servers
+  when: ansible_facts['os_family'] != 'RedHat'
+  ansible.builtin.fail:
+    msg: "Sorry, this role only works on RedHat family servers"
+
+- name: Container root directory
+  ansible.builtin.file:
+    path: "{{ podman_container_root_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install podman
+  ansible.builtin.dnf:
+    name: podman
+    state: present
+
+# todo: run deze om te valideren dat alle quadlets kloppen anders
+# faalt de service die je wil starten met service not found en dat is super onduidelijk want de error
+# kan elders zitten
+# /usr/lib/systemd/user-generators/podman-user-generator --dryrun
+
+- include_tasks: deploy_traefik.yml
+
+- include_tasks: deploy_container_instances.yml
+  when: podman_instances is defined
+  loop: "{{ podman_instances }}"
+
+  # zet manual command sin readme
+  #systemctl --user start myserver.service
+
+- name: Create script directory
+  ansible.builtin.file:
+    path: /opt/openconext/scripts
+    state: directory
+
+- name: Create show all containers script
+  ansible.builtin.template:
+    dest: /opt/openconext/scripts/showallcontainers.sh
+    src: showallcontainers.sh.j2
+    owner: root
+    group: root
+    mode: "0500"

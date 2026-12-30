@@ -1,0 +1,194 @@
+---
+- name: Add traefik group
+  ansible.builtin.group:
+    name: "{{ podman_traefik_group }}"
+    gid: "{{ podman_traefik_gid }}"
+
+- name: Add traefik user
+  ansible.builtin.user:
+    name: "{{ podman_traefik_user }}"
+    uid: "{{ podman_traefik_uid }}"
+    group: "{{ podman_traefik_group }}"
+    create_home: true
+    home: "{{ podman_traefik_homedir }}"
+
+- name: Enable lingering to for traefik user
+  # This fixes Failed to connect to bus: No such file or directory
+  ansible.builtin.command:
+    argv:
+      - /usr/bin/loginctl
+      - enable-linger
+      - "{{ podman_traefik_user }}"
+    creates: "/var/lib/systemd/linger/{{ podman_traefik_user }}"
+
+- name: Fix failed to connect to bus in ssh sessions
+  ansible.builtin.blockinfile:
+    path: "{{ podman_traefik_homedir }}/.bashrc"
+    block: |
+      export XDG_RUNTIME_DIR=/run/user/$(id -u)
+      export DBUS_SESSION_BUS_ADDRESS=unix:path=$XDG_RUNTIME_DIR/bus
+
+- name: Create containers and network as the traefik user
+  become_user: "{{ podman_traefik_user }}"
+  become: true
+  block:
+
+  - name: Create the traefik configuration file root directory
+    ansible.builtin.file:
+      state: directory
+      path: "{{ podman_traefik_homedir }}/{{ podman_traefik_container }}"
+      owner: "{{ podman_traefik_user }}"
+      mode: "0755"
+
+  - name: Create the traefik certificate file directory
+    ansible.builtin.file:
+      state: directory
+      path: "{{ podman_traefik_homedir }}/{{ podman_traefik_container }}/certs"
+      owner: "{{ podman_traefik_user }}"
+      mode: "0755"
+
+  - name: Create Traefik backend key
+    ansible.builtin.copy:
+      content: "{{ backend_tls_key }}"
+      dest: "{{ podman_traefik_homedir }}/{{ podman_traefik_container }}/certs/backend.key"
+      mode: "0600"
+
+  - name: Create Traefik backend SSL certificate
+    ansible.builtin.copy:
+      src: "{{ inventory_dir }}/files/certs/backend.{{ base_domain }}.pem"
+      dest: "{{ podman_traefik_homedir }}/{{ podman_traefik_container }}/certs/backend.crt"
+
+      mode: "0644"
+
+  - name: Create the traefik configuration file directory
+    ansible.builtin.file:
+      state: directory
+      path: "{{ podman_traefik_homedir }}/{{ podman_traefik_container }}/config"
+      owner: "{{ podman_traefik_user }}"
+      mode: "0755"
+
+  - name: Place the traefik configuration files
+    ansible.builtin.template:
+      src: "{{ item }}.j2"
+      dest: "{{ podman_traefik_homedir }}/{{ podman_traefik_container }}/config/{{ item }}"
+      mode: "0640"
+    loop:
+      - "traefik.yaml"
+
+    # todo container restart notify
+
+  - name: Create the dynamic configuration directory for tls and if encessary file based vhost config
+    ansible.builtin.file:
+      state: directory
+      path: "{{ podman_traefik_homedir }}/{{ podman_traefik_container }}/config/dynamic"
+      mode: "0750"
+
+  - name: Place the traefik dynamic configuration files
+    ansible.builtin.template:
+      src: "{{ item }}.j2"
+      dest: "{{ podman_traefik_homedir }}/{{ podman_traefik_container }}/config/dynamic/{{ item }}"
+      mode: "0640"
+    loop:
+      - "tls.yaml"
+
+  - name: Socket based configuration
+    when: podman_traefik_conf == "socket"
+    block:
+      - name: "Enable the podman socket"
+        ansible.builtin.systemd_service:
+          name: podman.socket
+          enabled: true
+          state: started
+          scope: user
+
+      - name: "Mount socket by changing the volumes var"
+        ansible.builtin.set_fact:
+          podman_traefik_volumes:
+            - "{{ podman_traefik_homedir }}/{{ podman_traefik_container }}/config/:/etc/traefik/:ro,Z"
+            - "{{ podman_traefik_homedir }}/{{ podman_traefik_container }}/certs/:/certs/:ro,Z"
+            - "%t/podman/podman.sock:/var/run/docker.sock:ro,Z"
+
+  - name: Create the Traefik loadbalancer network
+    containers.podman.podman_network:
+      state: quadlet
+      name: "{{ podman_traefik_networks }}"
+
+  - name: Deploy the traefik container quadlet
+    containers.podman.podman_container:
+      name: "{{ podman_traefik_container }}"
+      publish: "{{ podman_traefik_publish_port }}:{{ podman_traefik_container_port }}"
+      state: quadlet
+      image: "docker.io/library/traefik:{{ podman_traefik_version }}"
+      pull: always
+      volumes: "{{ podman_traefik_volumes }}"
+      network: "host"
+      quadlet_options:
+        - |
+          SecurityLabelDisable=true
+          [Install]
+          WantedBy=default.target
+    notify:
+      - "Container traefik restart" # make dynamic
+
+  - name: Run the container service
+    ansible.builtin.systemd_service:
+      name: "{{ podman_traefik_container }}"
+      state: started
+      scope: user
+      daemon_reload: true
+    # environment:
+    #   XDG_RUNTIME_DIR: "/run/user/{{ podman_traefik_uid }}"
+    become: true
+    become_user: traefik
+    environment:
+      XDG_RUNTIME_DIR: "/run/user/2000" # make uid dynanic
+      DBUS_SESSION_BUS_ADDRESS: "unix:path=/run/user/2000/bus" # make uid dynanic
+
+- name: Gather facts on the traefik container
+  become_user: "{{ podman_traefik_user }}"
+  containers.podman.podman_container_info:
+    name: "{{ podman_traefik_container }}"
+  register: result
+
+- name: Traefik container debug info
+  ansible.builtin.debug:
+    var: result
+    verbosity: 2
+
+
+
+# - name: Create the Traefik loadbalancer
+#   community.docker.docker_container:
+#     name: loadbalancer
+#     image: traefik:{{ docker_traefik_version }}
+#     published_ports: "{{ docker_traefik_ports }}"
+#     pull: true
+#     restart_policy: "always"
+#     networks:
+#       - name: "loadbalancer"
+#     command: "--configFile=/config/config/traefik.yaml"
+#     volumes:
+#       - /var/run/docker.sock:/var/run/docker.sock
+#       - /opt/openconext/traefik/:/config/
+#     comparisons:
+#       published_ports: strict
+#       networks: strict
+#     healthcheck:
+#       test: ["CMD", "traefik", "healthcheck", "--ping"]
+#       interval: 1m
+#       timeout: 10s
+#       retries: 3
+
+# # - name: Create a traefik systemctl file
+# #   ansible.builtin.template:
+# #     src: traefik-container.service.j2
+# #     dest: /etc/systemd/system/traefik-container.service
+# #     group: root
+# #     owner: root
+# #     mode: '0644'
+
+# # - name: Start traefik service
+# #   ansible.builtin.systemd:
+# #     name: traefik-container.service
+# #     state: started
+# #     enabled: true

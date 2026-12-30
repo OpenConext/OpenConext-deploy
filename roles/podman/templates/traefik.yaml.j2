@@ -1,0 +1,18 @@
+entryPoints:
+  web:
+    address: ":{{ podman_traefik_listenport }}"
+
+{% if podman_traefik_conf == "socket" %}
+providers:
+  docker:
+    exposedByDefault: false
+    network: loadbalancer
+{% else %}
+providers:
+  file:
+    directory: /etc/traefik/dynamic
+    watch: true
+{% endif %}
+
+log:
+  level: INFO

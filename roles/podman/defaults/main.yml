@@ -1,0 +1,52 @@
+---
+# defaults file for podman
+podman_container_root_dir: "/opt/openconext"
+podman_default_container_publish_ip: "127.0.0.1"
+
+podman_traefik_conf: "file" # file for conffiles per container, socket for mounting and reading the podman socket
+
+podman_traefik_version: latest # overwrite with specific version in group or host vars
+
+podman_traefik_volumes:
+  - "{{ podman_traefik_homedir }}/{{ podman_traefik_container }}/config/:/etc/traefik/:ro,Z"
+  - "{{ podman_traefik_homedir }}/{{ podman_traefik_container }}/certs/:/certs/:ro,Z"
+
+podman_traefik_user: traefik
+podman_traefik_group: traefik
+podman_traefik_uid: 2000
+podman_traefik_gid: 2000
+podman_traefik_publish_port: 8443
+podman_traefik_container_port: 443
+podman_traefik_networks: loadbalancer
+podman_traefik_container: traefik
+podman_traefik_homedir: "/home/traefik"
+podman_traefik_listenport: 8443 # todo same as publishport?
+
+# podman_instances:
+#   - container_user: traefik
+#     container_group: traefik
+#     container_uid: 2000
+#     container_gid: 2000
+#     container_networks: loadbalancer
+#     container_name: example
+#     container_image: nginx
+#     container_version: latest
+
+podman_instances:
+  - container_name: example
+    container_vhost_name: "piet.example.com"
+    container_user: nginx
+    container_group: nginx
+    container_uid: 2001
+    container_gid: 2001
+    container_networks: nginx
+    container_image: nginx
+    container_version: latest
+    container_homedir: "{{ podman_container_root_dir }}/example"
+    container_port: 80
+    container_publish_port: 8081 # todo check for port already in use
+    container_publish_ip: "{{ podman_default_container_publish_ip }}"
+# dubbele code (user id etc)
+# naamgeving container toevoegen aan traefik array
+# nginx straks alleen als voorbeeld
+# firewall op host goed zetten

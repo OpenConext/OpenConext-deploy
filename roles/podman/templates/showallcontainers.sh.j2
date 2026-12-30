@@ -1,0 +1,9 @@
+#!/bin/bash
+
+cd {{ podman_traefik_homedir }}
+runuser -u {{ podman_traefik_user }} -- podman ps -a
+
+{% for podman_instance in podman_instances %}
+cd {{ podman_instance.container_homedir }}
+runuser -u {{ podman_instance.container_user }} -- podman ps -a
+{% endfor %}
