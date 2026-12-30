@@ -136,7 +136,7 @@
 
 - name: Add datasources
   community.grafana.grafana_datasource:
-    grafana_url: "{{ grafana_server_url }}"
+    grafana_url: "https://{{ grafana_server_url }}"
     grafana_user: admin
     grafana_password: "{{ grafana_server_admin_password }}"
     name: "{{ item.name }}"
@@ -164,7 +164,7 @@
 
 - name: Import Grafana dashboards
   community.grafana.grafana_dashboard:
-    grafana_url: "{{ grafana_server_url }}"
+    grafana_url: "https://{{ grafana_server_url }}"
     grafana_user: admin
     grafana_password: "{{ grafana_server_admin_password }}"
     state: present

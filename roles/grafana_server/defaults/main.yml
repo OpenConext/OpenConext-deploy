@@ -8,7 +8,7 @@ grafana_server_version: "13.2.2"
 grafana_server_db_env_file: "/opt/openconext/grafana/.db_env"
 grafana_server_database: "grafana"
 grafana_server_mysql_user: "grafana"
-grafana_server_url: "https://grafana.{{ env }}.surfconext.nl"
+grafana_server_url: "grafana.{{ env }}.surfconext.nl"
 grafana_network: "grafana"
 
 # Secrets to define
